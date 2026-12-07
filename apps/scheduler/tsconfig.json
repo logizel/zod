@@ -8,14 +8,14 @@
   "exclude": ["src/**/*.test.ts"],
   "include": ["src"],
   "references": [
-    { "path": "../dashboard-server" },
     { "path": "../../packages/config" },
     { "path": "../../packages/logger" },
     { "path": "../../packages/scheduler" },
     { "path": "../../packages/db-hot" },
-    { "path": "../../packages/db-cold" },
     { "path": "../../packages/llm" },
     { "path": "../../packages/discord-router" },
+    { "path": "../../packages/sanitize" },
+    { "path": "../../packages/browser" },
     { "path": "../../packages/orchestrator" }
   ]
 }

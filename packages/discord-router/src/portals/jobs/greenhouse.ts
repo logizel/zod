@@ -11,7 +11,7 @@
  */
 
 import { PollCandidate } from '../ctftime.js';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 
 // Greenhouse board token for the configured employer. In production this is
 // injected from config; here it is a placeholder for the tracer slice.

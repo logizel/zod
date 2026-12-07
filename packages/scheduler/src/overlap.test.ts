@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import cron, { type ScheduledTask, type TaskFn } from 'node-cron';
 import {
   assertSchedulerGuards,
-  computeBufferHoldMiB,
   registerStubJobs,
   runStubTick,
   SCHEDULER_TIMEZONE,
@@ -289,30 +288,5 @@ describe('stub tick metrics sink', () => {
     expect(body.job).toBe(firstJob);
     expect(typeof body.durationMs).toBe('number');
     expect(Number.isNaN(Date.parse(body.at))).toBe(false);
-  });
-});
-
-describe('buffer sizing helper', () => {
-  it('computes a hold that keeps baseline inside the 22-30% band on the sizing fixtures', () => {
-    const fixtures: Array<[totalMiB: number, freeMiB: number]> = [
-      [10240, 9984],
-      [6144, 5632],
-      [4096, 3900],
-    ];
-    for (const [total, free] of fixtures) {
-      const hold = computeBufferHoldMiB(total, free);
-      expect(hold).toBeGreaterThan(0);
-      const baseline = (total - free + hold) / total;
-      expect(baseline).toBeGreaterThanOrEqual(0.22);
-      expect(baseline).toBeLessThanOrEqual(0.3);
-    }
-  });
-
-  it('holds nothing when memory is already tight', () => {
-    expect(computeBufferHoldMiB(4096, 100)).toBe(0);
-  });
-
-  it('rejects non-positive totals', () => {
-    expect(() => computeBufferHoldMiB(0, 0)).toThrow();
   });
 });

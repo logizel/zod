@@ -62,7 +62,7 @@ if [ "$LOCAL" -eq 1 ]; then
 fi
 
 # --- live mode: credentials present, prove the behavior ------------------------
-: "${DASHBOARD_URL:?set DASHBOARD_URL to the Pages shell URL for live tunnel-restart-recovery}"
+: "${DASHBOARD_URL:?set DASHBOARD_URL to the dashboard URL for live tunnel-restart-recovery}"
 STREAM_URL="${DASHBOARD_STREAM_URL:-$DASHBOARD_URL/api/stream}"
 
 code_of() { curl -s -o /dev/null -w '%{http_code}' -m 15 "$1"; }

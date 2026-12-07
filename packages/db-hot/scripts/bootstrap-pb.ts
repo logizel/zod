@@ -346,6 +346,11 @@ const INDEX_SPECS: Record<HotCollection, Record<string, IndexSpec>> = {
   },
   taste_rules: {
     'kind': { name: 'idx_taste_rules_kind', columns: '`kind`' },
+    'kind + rule (unique)': {
+      name: 'idx_taste_rules_kind_rule',
+      columns: '`kind`, `rule`',
+      unique: true,
+    },
   },
   discord_inbox: {
     'message_id (unique)': {

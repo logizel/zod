@@ -6,7 +6,7 @@
 // so this process runs 24/7.
 //
 // Live deps injected into the registry:
-//   pb / hot / cold → PocketBase + Turso dedup ports (live-stores.ts)
+//   pb / hot / tombstones → PocketBase dedup ports (live-stores.ts)
 //   router          → LlmRouter with telemetry sink (writeBucketState)
 //   candidateSources → per-portal sources, jobs → getJobCandidates, etc.
 //
@@ -22,9 +22,8 @@ import {
 } from '@zod/scheduler-registry';
 import { createPbClient } from '@zod/db-hot';
 import { recordMachineEvent } from '@zod/db-hot/machine-events';
-import { runPersistentGc } from '@zod/dashboard-server/gc';
-import { createOpsAlertSender } from '@zod/dashboard-server/alerts';
-import { createTursoClient, clientExecutor } from '@zod/db-cold';
+import { runPersistentGc } from '@zod/scheduler-registry/gc';
+import { createOpsAlertSender } from '@zod/scheduler-registry/alerts';
 import { LlmRouter, writeBucketState, GatewayScheduler, type TelemetrySink } from '@zod/llm';
 import { parseEnv } from '@zod/config';
 import {
@@ -38,7 +37,9 @@ import { getLootCandidates } from '@zod/discord-router/portals/loot/vendors';
 import { localSource } from '@zod/discord-router/portals/local';
 import { createSocialSource } from '@zod/discord-router/portals/social';
 import { OrchestratorScheduler, triageDiscordInbox } from '@zod/orchestrator';
-import { createColdStore, createHotStore } from './live-stores.js';
+import { fetch as fetchFacade, type FetchOptions } from '@zod/sanitize';
+import { fetchViaBrowser } from '@zod/browser';
+import { createHotStore, createTombstoneStore } from './live-stores.js';
 
 export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryHandle> {
   const env = parseEnv();
@@ -46,14 +47,8 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
   // --- Live deps (resolve once at boot) ---
   // Hot: PocketBase (scratchpad, opportunities, tombstone_ledger)
   const pb = await createPbClient(env);
-  // Cold: Turso tombstone ledger.
-  const turso = createTursoClient(env);
-  const cold = createColdStore(clientExecutor(turso), pb, (err) => {
-    log.warn(
-      { component: 'scheduler/cold', error: String((err as { message?: unknown })?.message ?? err) },
-      'Turso cold ledger unavailable; using PocketBase tombstone mirror',
-    );
-  });
+  // Tombstone ledger: PocketBase (durable, never GC'd).
+  const tombstones = createTombstoneStore(pb);
   const hot = createHotStore(pb);
 
   // LlmRouter with telemetry sink (auditor lane).
@@ -130,11 +125,17 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
   // --- Register jobs through the single registry ---
   // startRegistry registers stub + portal jobs; registerPollJobs adds
   // jobs/loot polls; OrchestratorScheduler owns the audit-drain registration.
+  // Direct → Jina → Playwright. The browser fetcher is injected here so
+  // @zod/sanitize never imports @zod/browser (and tests stay browser-free).
+  const sanitizeFetch = (url: string, opts?: unknown) =>
+    fetchFacade(url, { ...(opts as FetchOptions | undefined), fetchViaBrowser });
+
   const registerOpts = {
     candidateSources: candidateSources as any,
     pb,
     hot,
-    cold,
+    tombstones,
+    fetch: sanitizeFetch,
   } as const;
 
   const stubHandle = startRegistry(log, undefined, registerOpts);

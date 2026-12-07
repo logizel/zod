@@ -35,7 +35,7 @@ function buildRouter(
   outcomes: Record<string, ChatOutcome>,
   stitches: Record<string, unknown> = {},
 ): { router: LlmRouter; sink: Sink } {
-  const ladder = new LadderConfig({ includePaidOptIn: false });
+  const ladder = new LadderConfig();
   (ladder as any).tier1 = tier1;
   (ladder as any).tier2 = tier2;
   (ladder as any).all = [...tier1, ...tier2];
@@ -145,22 +145,4 @@ describe('LlmRouter machine events', () => {
     expect(exhausted?.trace_id).toBe('trace-123');
   });
 
-  it('emits a pool-saturation event when the shared pool is full', async () => {
-    const def = bucket('groq', 'openai/gpt-oss-120b', 'tier1');
-    const { router, sink } = buildRouter(
-      [def],
-      [],
-      { 'groq:openai/gpt-oss-120b': { text: '{"ok":true}', finishReason: 'stop' } as ChatResult },
-    );
-    // Saturate the queue so the admission control denies the call.
-    const queue = (router as unknown as { queue: { admit: () => string | null } }).queue;
-    vi.spyOn(queue, 'admit').mockReturnValue(null);
-
-    const result = await router.complete({ ...OPTIONS, priority: 2 });
-
-    expect(result.verdict).toBe('POOL_SATURATED');
-    const pool = sink.events.find((e) => e.tool === 'llm.pool');
-    expect(pool?.status).toBe('skip');
-    expect(pool?.detail).toContain('in-flight cap');
-  });
 });

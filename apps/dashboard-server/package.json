@@ -9,14 +9,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./gc": {
-      "types": "./dist/gc.d.ts",
-      "default": "./dist/gc.js"
-    },
-    "./alerts": {
-      "types": "./dist/alerts.d.ts",
-      "default": "./dist/alerts.js"
     }
   },
   "scripts": {
@@ -26,7 +18,6 @@
   },
   "dependencies": {
     "@zod/config": "workspace:*",
-    "@zod/db-cold": "workspace:*",
     "@zod/db-hot": "workspace:*",
     "@zod/logger": "workspace:*",
     "eventsource": "^5.1.3",

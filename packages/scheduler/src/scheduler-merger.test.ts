@@ -65,7 +65,7 @@ function makePb() {
   return pb;
 }
 
-function makeCold() {
+function makeTombstones() {
   return { findTombstone: async () => null, create: async () => {} };
 }
 
@@ -120,7 +120,7 @@ describe('scheduler intake merge stage (D-10)', () => {
 
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = makeCold();
+    const tombstones = makeTombstones();
     const fetchCalls: string[] = [];
     const fetchFn = async () => {
       fetchCalls.push('x');
@@ -137,7 +137,7 @@ describe('scheduler intake merge stage (D-10)', () => {
       dateMs: NOW,
     }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // createMergeStore called once
     expect(mockedCreateMergeStore).toHaveBeenCalledTimes(1);
@@ -171,7 +171,7 @@ describe('scheduler intake merge stage (D-10)', () => {
 
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = makeCold();
+    const tombstones = makeTombstones();
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -181,7 +181,7 @@ describe('scheduler intake merge stage (D-10)', () => {
     const def = makeDef();
     const candidates = [{ ...baseCandidate }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     expect(mockedCreateMergeStore).toHaveBeenCalledTimes(1);
     const store = mockedCreateMergeStore.mock.results[0].value;
@@ -210,7 +210,7 @@ describe('scheduler intake merge stage (D-10)', () => {
 
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = makeCold();
+    const tombstones = makeTombstones();
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -227,7 +227,7 @@ describe('scheduler intake merge stage (D-10)', () => {
       dateMs: NOW,
     }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     expect(mockedCreateMergeStore).toHaveBeenCalledTimes(1);
     const store = mockedCreateMergeStore.mock.results[0].value;
@@ -247,7 +247,7 @@ describe('scheduler intake merge stage (D-10)', () => {
   it('hot-hit precheck → attemptMerge never called (Pitfall 9)', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => true }; // hot hit
-    const cold = makeCold();
+    const tombstones = makeTombstones();
     const fetchCalls: string[] = [];
     const fetchFn = async () => {
       fetchCalls.push('x');
@@ -257,7 +257,7 @@ describe('scheduler intake merge stage (D-10)', () => {
     const def = makeDef();
     const candidates = [{ ...baseCandidate }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // createMergeStore not called (attemptMerge not reached)
     expect(mockedCreateMergeStore).not.toHaveBeenCalled();
@@ -270,7 +270,7 @@ describe('scheduler intake merge stage (D-10)', () => {
 
   it('missing pb → merge stage skipped without throwing', async () => {
     const hot = { hasFingerprint: async () => false };
-    const cold = makeCold();
+    const tombstones = makeTombstones();
     const fetchCalls: string[] = [];
     const fetchFn = async () => {
       fetchCalls.push('x');
@@ -281,7 +281,7 @@ describe('scheduler intake merge stage (D-10)', () => {
     const candidates = [{ ...baseCandidate }];
 
     // No pb — should not throw, merge stage skipped, candidate processing skipped entirely
-    await expect(runPollTick(def, logger.log as any, { hot, cold, fetch: fetchFn, candidates })).resolves.toBeDefined();
+    await expect(runPollTick(def, logger.log as any, { hot, tombstones, fetch: fetchFn, candidates })).resolves.toBeDefined();
 
     expect(fetchCalls).toHaveLength(0);
     expect(mockedCreateMergeStore).not.toHaveBeenCalled();

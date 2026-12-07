@@ -19,10 +19,10 @@
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseEnv, type Env } from '@zod/config';
+import { parseEnv } from '@zod/config';
 import { createLogger } from '@zod/logger';
 import { createPbClient, type HotEnv } from '@zod/db-hot';
-import { clientExecutor, createTursoClient } from '@zod/db-cold';
+import { authorizeApi } from './auth.js';
 import { SseHub } from './sse.js';
 import { handleBoards, handleAuditOlder } from './boards.js';
 import { handleMachineEvents } from './machine.js';
@@ -43,26 +43,6 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-// G-07-WR-01: application-layer auth check on every /api/* route.
-// Reads the Cloudflare Access identity header injected on tunneled requests;
-// permits the request only when it equals env.ACCESS_OWNER_EMAIL.
-// Cloudflare Access edge policy remains the outer gate (D-04); this is
-// defense-in-depth, not a replacement for Zero Trust.
-//
-// Local dev bypass: when no cf-ray header is present (i.e. not behind
-// Cloudflare), allow loopback connections so the localhost dashboard works
-// without Zero Trust.
-function authorizeApi(req: import('http').IncomingMessage, env: Env): boolean {
-  if (!req.headers['cf-ray']) {
-    return true;
-  }
-  const email = req.headers['cf-access-authenticated-user-email'];
-  if (!email || typeof email !== 'string' || email !== env.ACCESS_OWNER_EMAIL) {
-    return false;
-  }
-  return true;
-}
-
 async function main(): Promise<void> {
   // Fail-fast env gate first (D-06).
   const env = parseEnv();
@@ -70,10 +50,6 @@ async function main(): Promise<void> {
 
   // Shared PocketBase service-account client (loopback PB on 127.0.0.1:8090).
   const pb = await createPbClient(env as HotEnv);
-
-  // Cold ledger executor for the audit "load older" point lookup. Construction
-  // is lazy — no Turso network call until the first query.
-  const coldDb = clientExecutor(createTursoClient(env));
 
   // Single shared SSE hub: one PB subscription, fan-out to all viewers (D-06).
   // Server-side viewer cap bounds SSE cost (D-08, Pitfall 13).
@@ -248,8 +224,8 @@ async function main(): Promise<void> {
     }
 
     if (pathname.startsWith('/api/audit/older')) {
-      // Read-only point lookup into Turso cold tombstone_ledger (D-11).
-      await handleAuditOlder({ url: req.url ?? null }, res, { db: coldDb });
+      // Read-only point lookup into the PocketBase tombstone ledger (D-11).
+      await handleAuditOlder({ url: req.url ?? null }, res, { pb });
       return;
     }
 

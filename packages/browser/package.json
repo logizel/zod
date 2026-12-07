@@ -17,7 +17,8 @@
   },
   "dependencies": {
     "playwright-core": "^1.64.0",
-    "p-limit": "^7.3.0"
+    "p-limit": "^7.3.0",
+    "@zod/net-guard": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9",

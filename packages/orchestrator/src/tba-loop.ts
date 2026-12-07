@@ -126,7 +126,6 @@ async function reauditTbaRow(
     slot: 'auditor-tba-1',
     pipeline,
     url: candidateUrl,
-    priority: 2,
     trace_id: traceId,
     agent: 'orchestrator:tba',
   });

@@ -104,7 +104,7 @@ export type OpportunityReminder = z.infer<typeof OpportunityReminder>;
 
 export const Opportunity = z.object({
   fingerprint_hash: z.string().min(1),
-  /** Join key into the cold tombstone_ledger (hot-then-cold precheck). */
+  /** Join key into the tombstone_ledger (fingerprint precheck). */
   url_hash: z.string().min(1),
   pipeline: Pipeline,
   /** Discord channel this opportunity routes to (e.g. "#-online-1lakh-plus"). */
@@ -315,7 +315,7 @@ export const TaskScratchpadRow = TaskScratchpad.extend({
 export type TaskScratchpadRow = z.infer<typeof TaskScratchpadRow>;
 
 // ---------------------------------------------------------------------------
-// tombstone_ledger (hot mirror of the cold ledger — GC NEVER purges)
+// tombstone_ledger (durable decided-URL ledger — GC NEVER purges)
 // ---------------------------------------------------------------------------
 
 export const TombstoneMirror = z.object({
@@ -380,10 +380,10 @@ export const INDEX_NOTES: Record<HotCollection, readonly string[]> = {
   // Resume-by-URL after a crash must be a point lookup; step_position is the
   // drain filter for the Phase 5 audit orchestrator (STEP_2 rows).
   task_scratchpad: ['candidate_url (unique)', 'step_position'],
-  // Mirror point-lookup parity with the cold hash PK; tombstones are eternal.
+  // Point-lookup parity with the hash key; tombstones are eternal.
   tombstone_ledger: ['url_hash (unique)', 'fingerprint'],
-  // Training-chat weight tuning reads by kind.
-  taste_rules: ['kind'],
+  // Training-chat weight tuning reads by kind; kind+rule is the idempotency key.
+  taste_rules: ['kind', 'kind + rule (unique)'],
   // Capture is idempotent by message ID; triage scans pending oldest-first;
   // dedup catches the same announcement followed into multiple source channels.
   discord_inbox: ['message_id (unique)', 'status + created', 'dedup_key'],

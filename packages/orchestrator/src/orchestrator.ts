@@ -382,7 +382,6 @@ async function processJobsRow(
     slot: 'auditor-jobs-1',
     pipeline,
     url: candidateUrl,
-    priority: 2,
     trace_id: traceForUrl(candidateUrl),
     agent: 'orchestrator:jobs',
   });
@@ -540,7 +539,6 @@ export async function drainLootRow(
     slot: 'auditor-loot-1',
     pipeline: 'loot',
     url: candidateUrl,
-    priority: 2,
     trace_id: traceForUrl(candidateUrl),
     agent: 'orchestrator:loot',
   });
@@ -756,7 +754,6 @@ async function processEventsRow(
     slot: 'auditor-events-1',
     pipeline: 'events',
     url: candidateUrl,
-    priority: 2,
     trace_id: traceForUrl(candidateUrl),
     agent: 'orchestrator:events',
   });
@@ -970,7 +967,6 @@ async function processSocialRow(
     slot: 'auditor-social-1',
     pipeline: 'social',
     url: candidateUrl,
-    priority: 2,
     trace_id: traceForUrl(candidateUrl),
     agent: 'orchestrator:social',
   });
@@ -1176,7 +1172,6 @@ async function drainLocalRow(
     slot: 'auditor-local-1',
     pipeline: 'local',
     url: candidateUrl,
-    priority: 2,
     trace_id: traceForUrl(candidateUrl),
     agent: 'orchestrator:local',
   });

@@ -1,7 +1,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import pLimit from 'p-limit';
 import { readFileSync } from 'node:fs';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 
 const MAX_CONCURRENT = 2;
 const limit = pLimit(MAX_CONCURRENT);

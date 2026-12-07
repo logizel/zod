@@ -1,4 +1,4 @@
-import { validateUrl, _isPrivateHostForTests as isPrivateHost } from '@zod/sanitize/fetch';
+import { isPrivateHost, validateUrl } from '@zod/net-guard';
 
 /** Result of resolving an aggregator URL to its official event domain. */
 export interface LinkHopResult {

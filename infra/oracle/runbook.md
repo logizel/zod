@@ -13,9 +13,6 @@ a console; everything else is a command in this repo.
 - [ ] *(manual)* **Oracle Cloud Ampere A1 VM** (ARM, Ubuntu 22.04+) with an
   attached block volume formatted + mounted at `/vol`, SSH reachable as
   `zod@<host>`. Record the host in `OCI_VM_HOST` (provisioning only).
-- [ ] *(manual)* **Turso account + database**: `turso db create zod-cold`,
-  then `turso db tokens create zod-cold`. Record as `TURSO_DATABASE_URL`
-  (the `libsql://…` URL) and `TURSO_AUTH_TOKEN`. Env-only, never in git.
 - [ ] *(manual)* **Cloudflare account + domain**: a tunnel created once
   (`cloudflared tunnel create zod`), its token recorded as
   `CLOUDFLARE_TUNNEL_TOKEN`, a DNS record `<hostname>` routed to the tunnel
@@ -67,9 +64,8 @@ sudo infra/oracle/rebuild.sh
 Live order inside the script: arch gate → checksum-verified ARM64 download
 (with locked-line fallback) → `pb_data` restore from the latest
 `/var/backups/zod/pb-*.db` (or a loudly-marked fresh init on first
-provision — never a silent empty boot) → idempotent Turso schema reapply
-(`infra/turso/schema.sql`, `IF NOT EXISTS` throughout) → cloudflared via the
-apt `cloudflare-main` repo with auto-update on → unit + backup-timer install
+provision — never a silent empty boot) → cloudflared via the apt
+`cloudflare-main` repo with auto-update on → unit + backup-timer install
 → all-units-active assertion → outbound tunnel pre-check (egress for QUIC
 7844; `cloudflared` falls back to QUIC-over-HTTPS automatically).
 
@@ -92,7 +88,7 @@ apt `cloudflare-main` repo with auto-update on → unit + backup-timer install
   the only ingress path. Prove with `drills/port-scan.sh` (loopback-bind
   assertion — stronger than a port list).
 - **Owner-only edge wall (T-1-10).** Cloudflare Zero Trust Access policy on
-  the dashboard hostname AND the future stream endpoint: `Allow` action +
+  the dashboard hostname (UI and API share one origin): `Allow` action +
   `Include` → `Emails: <ACCESS_OWNER_EMAIL>`, deny-by-default, **zero bypass
   rules** (no `Include Everyone`, no OTP-only rule). Unauthenticated shell +
   stream requests are rejected before render. Prove with

@@ -20,10 +20,9 @@
 #   3. install the binary to /opt/zod/pocketbase (+ optional superuser upsert)
 #   4. restore pb_data from the latest block-volume backup (or init fresh on
 #      first provision — loudly, never silently)
-#   5. reapply the idempotent Turso schema (infra/turso/schema.sql)
-#   6. install cloudflared (apt cloudflare-main) + tunnel/unit files + backup timer
-#   7. assert every supervised service is active
-#   8. run the outbound tunnel pre-check (egress for QUIC 7844)
+#   5. install cloudflared (apt cloudflare-main) + tunnel/unit files + backup timer
+#   6. assert every supervised service is active
+#   7. run the outbound tunnel pre-check (egress for QUIC 7844)
 #
 # Dry-run executes the same assertion functions in report-only mode: host
 # assertions that cannot hold on a workstation (arch, systemd, root) print
@@ -140,19 +139,7 @@ else
   fi
 fi
 
-# --- 4. reapply idempotent Turso schema ------------------------------------
-SCHEMA="$REPO_DIR/infra/turso/schema.sql"
-[ -f "$SCHEMA" ] || hard "schema file missing: $SCHEMA"
-if [ "$DRY_RUN" -eq 1 ]; then
-  sqlite3 :memory: < "$SCHEMA"
-  pass "turso reapply reachable (idempotent IF NOT EXISTS schema lints clean + node libsql apply on live)"
-else
-  [ -n "${TURSO_DATABASE_URL:-}" ] || hard "TURSO_DATABASE_URL unset — refusing to skip the cold-ledger reapply silently"
-  [ -n "${TURSO_AUTH_TOKEN:-}" ] || hard "TURSO_AUTH_TOKEN unset — refusing to skip the cold-ledger reapply silently"
-  (cd "$REPO_DIR" && node scripts/apply-turso-schema.mjs)
-fi
-
-# --- 5. cloudflared install (apt cloudflare-main, auto-update on) ------------
+# --- 4. cloudflared install (apt cloudflare-main, auto-update on) ------------
 if [ "$DRY_RUN" -eq 1 ]; then
   pass "cloudflared provision reachable (apt cloudflare-main + auto-update + version logged per D-21)"
 else
@@ -166,7 +153,7 @@ else
   cloudflared --version   # operator records this line in runbook.md per D-21
 fi
 
-# --- 6. unit + config + timer install ---------------------------------------
+# --- 5. unit + config + timer install ---------------------------------------
 install_unit() { # $1 = repo file, $2 = installed unit name
   cp "$REPO_DIR/$1" "$SYSTEMD_DIR/$2"
   note "units" "installed $1 -> $SYSTEMD_DIR/$2"
@@ -218,7 +205,7 @@ EOF
   systemctl enable --now cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer.service zod-pb-backup.timer
 fi
 
-# --- 7. supervised-services assertion ---------------------------------------
+# --- 6. supervised-services assertion ---------------------------------------
 if [ "$DRY_RUN" -eq 1 ]; then
   pass "service assertion reachable (systemctl is-active cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer)"
 else
@@ -227,7 +214,7 @@ else
   note "services" "cloudflared + zod-scheduler + zod-pocketbase + zod-dashboard + zod-bot + zod-cache-buffer all active"
 fi
 
-# --- 8. outbound tunnel pre-check --------------------------------------------
+# --- 7. outbound tunnel pre-check --------------------------------------------
 if [ "$DRY_RUN" -eq 1 ]; then
   pass "tunnel pre-check reachable (egress probe for QUIC 7844 path; cloudflared falls back to QUIC-over-HTTPS automatically)"
 else

@@ -78,10 +78,10 @@ const eventsDef = {
 describe('screen-wiring in jobs tick (D-04)', () => {
   it('jobs senior reject → one senior_role tombstone, zero fetch, loop continues', async () => {
     const pb = makePb();
-    const tombstones = (pb as any).__tombstones;
-    const cold = {
+    const writtenTombstones = (pb as any).__tombstones;
+    const tombstones = {
       findTombstone: async () => null,
-      create: async (data: any) => { tombstones.push(data); return data; },
+      create: async (data: any) => { writtenTombstones.push(data); return data; },
     };
     const hot = { hasFingerprint: async () => false };
     const fetchCalls: string[] = [];
@@ -95,13 +95,13 @@ describe('screen-wiring in jobs tick (D-04)', () => {
       { url: 'https://example.com/next', title: 'Junior Frontend Engineer', snippet: '0-1 years experience, Bangalore' },
     ];
 
-    await runPollTick(jobsDef, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(jobsDef, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // Exactly one senior_role tombstone
-    expect(tombstones.length).toBe(1);
-    expect(tombstones[0].terminal_status).toBe('senior_role');
-    expect(tombstones[0].source).toBe('listing-screen');
-    expect(tombstones[0].decided_at).toBeDefined();
+    expect(writtenTombstones.length).toBe(1);
+    expect(writtenTombstones[0].terminal_status).toBe('senior_role');
+    expect(writtenTombstones[0].source).toBe('listing-screen');
+    expect(writtenTombstones[0].decided_at).toBeDefined();
 
     // Zero fetch calls — senior reject stops before fetch for that candidate.
     // The second (junior) candidate proceeds but scratchpad resume may skip
@@ -113,7 +113,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
   it('jobs borderline title → proceeds to fetch (not rejected at listing)', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (_url: string) => {
       fetchCalls.push(_url);
@@ -122,7 +122,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
     const logger = makeLogger();
     const candidates = [{ url: 'https://example.com/borderline', title: 'Backend Engineer II', snippet: 'mid level role' }];
 
-    await runPollTick(jobsDef, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(jobsDef, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // Borderline is not rejected → fetch attempted
     expect(fetchCalls).toHaveLength(1);
@@ -132,7 +132,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
   it('jobs flag-only listing → no tombstone, proceeds to fetch', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (_url: string) => {
       fetchCalls.push(_url);
@@ -141,7 +141,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
     const logger = makeLogger();
     const candidates = [{ url: 'https://example.com/flagged', title: 'Junior Developer', snippet: 'pay training fee to join, US only' }];
 
-    await runPollTick(jobsDef, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(jobsDef, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // Flag-only: no tombstone
     expect((pb as any).__tombstones).toHaveLength(0);
@@ -152,7 +152,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
   it('events pipeline candidate → screenListing never called, pipeline unchanged', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (_url: string) => {
       fetchCalls.push(_url);
@@ -163,7 +163,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
     // Since candidateSource !== 'jobs', screenListing is skipped and the pipeline proceeds.
     const candidates = [{ url: 'https://example.com/event', title: 'Senior Staff Engineer', snippet: 'lead a team' }];
 
-    await runPollTick(eventsDef, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(eventsDef, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     // screenListing not called for events → fetch proceeds (no senior_role tombstone)
     expect((pb as any).__tombstones).toHaveLength(0);
@@ -174,7 +174,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
   it('empty snippet with valid title → reject null, flags [], continues to fetch', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (_url: string) => {
       fetchCalls.push(_url);
@@ -185,7 +185,7 @@ describe('screen-wiring in jobs tick (D-04)', () => {
     // returns reject null, flags [], tick continues to fetch.
     const candidates = [{ url: 'https://example.com/empty-snippet', title: 'Junior Role', snippet: '' }];
 
-    await runPollTick(jobsDef, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(jobsDef, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     expect((pb as any).__tombstones).toHaveLength(0);
     expect(fetchCalls).toHaveLength(1);

@@ -20,7 +20,6 @@
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import type { TasteRule } from '@zod/db-hot/schema';
 import { createTombstoneIfAbsent, type TombstonePbLike } from '@zod/db-hot/tombstone';
-import { lookupTasteRules, type ColdTasteRule, type StatementExecutor } from '@zod/db-cold';
 
 export interface PollCandidate {
   url: string;
@@ -36,45 +35,13 @@ export interface PbLike {
   };
 }
 
-export interface LoadTasteRulesOpts {
-  /** Cold Turso executor (primary read when available). */
-  cold?: StatementExecutor;
-  /** Whether to fall back to PocketBase when cold is unavailable/empty. */
-  pbFallback?: boolean;
-}
-
 /**
- * Load all taste_rules rows. Reads cold Turso first when a cold executor is
- * provided; falls back to PocketBase when cold is unavailable or empty.
+ * Load all taste_rules rows from PocketBase, newest first.
+ *
+ * Taste rules are operator preferences, not durable pipeline state: a PocketBase
+ * read failure degrades to "no rules" rather than blocking an audit.
  */
-export async function loadTasteRules(
-  pb: PbLike,
-  opts: LoadTasteRulesOpts = {},
-): Promise<TasteRule[]> {
-  const { cold, pbFallback = true } = opts;
-
-  // Cold first: durable VM-rebuild-surviving store.
-  if (cold) {
-    try {
-      const coldRules = await lookupTasteRules(cold);
-      if (coldRules.length > 0) {
-        return coldRules.map((r: ColdTasteRule) => ({
-          kind: r.kind as 'BLOCK' | 'BOOST' | 'WEIGHT' | 'CUSTOM',
-          rule: r.rule,
-          weight: r.weight,
-          // Cold rows carry no provenance column; mark them as cold-sourced
-          // so operators can tell them apart from PocketBase-written rules.
-          source: 'cold',
-          created_at: new Date().toISOString(),
-        }));
-      }
-    } catch {
-      // Cold unavailable — fall through to PB fallback (or empty).
-    }
-  }
-
-  if (!pbFallback) return [];
-
+export async function loadTasteRules(pb: PbLike): Promise<TasteRule[]> {
   try {
     const coll = pb.collection('taste_rules');
     if (!coll || typeof coll.getList !== 'function') {

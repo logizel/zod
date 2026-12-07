@@ -412,26 +412,27 @@ describe('attemptMerge — scope guard', () => {
 // ---------------------------------------------------------------------------
 
 describe('createMergeStore — PB-fake backing', () => {
-  it('findCandidates bounded args + write calls through PB/cold fake', async () => {
+  it('findCandidates bounded args + tombstone write goes to PocketBase', async () => {
     const getListMock = vi.fn(async (_page: number, _perPage: number, _opts?: unknown): Promise<{ items: any[]; totalItems: number }> => ({ items: [], totalItems: 0 }));
     const createMock = vi.fn(async (_data: any) => ({}));
     const updateMock = vi.fn(async (_id: string, _data: any) => ({}));
+    const getTombstoneMock = vi.fn(async () => {
+      const err = new Error('not found') as Error & { status: number };
+      err.status = 404;
+      throw err;
+    });
 
     const pb = {
-      collection: vi.fn(() => ({
-        getList: getListMock,
-        update: updateMock,
-      })),
+      collection: vi.fn((name: string) => {
+        if (name === 'tombstone_ledger') {
+          return { create: createMock, getFirstListItem: getTombstoneMock };
+        }
+        return { getList: getListMock, update: updateMock };
+      }),
     };
-    const cold = { create: createMock };
 
-    const store = createMergeStore({ pb, cold });
+    const store = createMergeStore({ pb });
     const candidates: MergeCandidate[] = [makeCandidate()];
-    // Override findCandidates to return our test candidates via the fake PB
-    (pb.collection as ReturnType<typeof vi.fn>).mockReturnValue({
-      getList: getListMock,
-      update: updateMock,
-    });
     getListMock.mockResolvedValueOnce({ items: candidates, totalItems: 1 });
 
     const result = await attemptMerge(inputEvent(), store);
@@ -442,13 +443,32 @@ describe('createMergeStore — PB-fake backing', () => {
     expect(getListCall[1]).toBe(50); // page size = limit
     expect(String((getListCall[2] as { filter?: string })?.filter)).toContain("pipeline = 'events'");
 
-    // tombstone write called via cold
+    // Tombstone write uses the same PocketBase handle.
     if (result.merged) {
+      expect(pb.collection).toHaveBeenCalledWith('tombstone_ledger');
       expect(createMock).toHaveBeenCalled();
       const tombstoneCall = createMock.mock.calls[0][0] as { terminal_status: string; source: string };
       expect(tombstoneCall.terminal_status).toBe('merged');
       expect(tombstoneCall.source).toBe('merger');
     }
+  });
+
+  it('tombstoneMerged is idempotent when the row already exists', async () => {
+    const createMock = vi.fn(async (_data: any) => ({}));
+    const pb = {
+      collection: vi.fn((name: string) => {
+        if (name === 'tombstone_ledger') {
+          return { create: createMock, getFirstListItem: vi.fn(async () => ({ id: 'existing' })) };
+        }
+        return { getList: vi.fn(async () => ({ items: [makeCandidate()], totalItems: 1 })), update: vi.fn() };
+      }),
+    };
+
+    const store = createMergeStore({ pb });
+    const result = await attemptMerge(inputEvent(), store);
+
+    expect(result.merged).toBe(true);
+    expect(createMock).not.toHaveBeenCalled();
   });
 
   it('createMergeStore with direct method backing (test seam)', async () => {

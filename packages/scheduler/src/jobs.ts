@@ -10,7 +10,7 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { precheck as runPrecheck, type HotStore, type ColdStore } from '@zod/dedup/precheck';
+import { precheck as runPrecheck, type HotStore, type TombstoneStore } from '@zod/dedup/precheck';
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import { attemptMerge, createMergeStore } from '@zod/dedup/merger';
 import { prefilter } from '@zod/scout';
@@ -339,12 +339,12 @@ export interface TickOptions {
   heartbeatDir?: string;
   /** Injected hot store (PB fingerprint gate). */
   hot?: any;
-  /** Injected cold store (Turso tombstone gate). */
-  cold?: any;
+  /** Injected tombstone store (PocketBase tombstone gate). */
+  tombstones?: any;
   /** Injected PocketBase handle for scratchpad/tombstone writes. */
   pb?: any;
   /** Injected fetch facade override (tests). */
-  fetch?: (url: string, opts?: unknown) => Promise<{ markdown: string; capped: boolean; source: 'jina' | 'browser' }>;
+  fetch?: (url: string, opts?: unknown) => Promise<{ markdown: string; capped: boolean; source: 'direct' | 'jina' | 'browser' }>;
   /** Candidate list override. */
   candidates?: readonly PollCandidate[];
   /** Injected candidate sources keyed by source name (live path). */
@@ -403,7 +403,7 @@ export async function runStubTick(
   };
   const pb = bag.pb ?? bag.pocketbase ?? bag.hotClient?.pb ?? bag.db;
   const hot = bag.hot ?? bag.hotStore ?? bag.hotDb;
-  const cold = bag.cold ?? bag.coldStore ?? bag.coldDb ?? bag.tombstoneStore;
+  const tombstones = bag.tombstones ?? bag.tombstoneStore;
   const fetchFn =
     (typeof bag.fetch === 'function' ? bag.fetch : undefined) ??
     (typeof opts.fetch === 'function' ? opts.fetch : undefined) ??
@@ -455,7 +455,7 @@ export async function runStubTick(
   //  (1) def.candidateSource declared + source exists in bag → source.list() (live path)
   //  (2) opts.candidates / bag.candidates override (tests)
   //  (3) def.candidateSource declared but source missing → warn + skip (never static list)
-  //  (4) pb/hot/cold all injected (live mode) but no source → warn + skip (never static fallback in live mode)
+  //  (4) pb/hot/tombstones all injected (live mode) but no source → warn + skip (never static fallback in live mode)
   //  (5) legacy stub mode (no deps, no source) → static POLL_CANDIDATES fallback
   const bagSources = (bag.candidateSources ?? (opts as any).candidateSources) as
     | Record<string, CandidateSource>
@@ -474,7 +474,7 @@ export async function runStubTick(
       'declared candidate source missing; skipping candidate processing',
     );
     candidates = [];
-  } else if (pb !== undefined && hot !== undefined && cold !== undefined) {
+  } else if (pb !== undefined && hot !== undefined && tombstones !== undefined) {
     jobLog.warn({ job: def.name }, 'no candidate source; skipping');
     candidates = [];
   } else {
@@ -482,13 +482,13 @@ export async function runStubTick(
   }
 
   const runPrecheckSafe = async (cand: PollCandidate): Promise<string> => {
-    if (typeof hot?.hasFingerprint !== 'function' && typeof cold?.findTombstone !== 'function') {
+    if (typeof hot?.hasFingerprint !== 'function' && typeof tombstones?.findTombstone !== 'function') {
       return 'fresh';
     }
     const verdict = await runPrecheck(
       { url: cand.url, title: cand.title, snippet: cand.snippet } as any,
       hot as HotStore,
-      cold as ColdStore,
+      tombstones as TombstoneStore,
     );
     return String(verdict);
   };
@@ -507,7 +507,7 @@ export async function runStubTick(
       ? sourcePipeline
       : '';
 
-  if (pb === undefined || hot === undefined || cold === undefined) {
+  if (pb === undefined || hot === undefined || tombstones === undefined) {
     jobLog.warn({ job: def.name }, 'poll deps not provided; skipping candidate processing');
   } else {
     for (const cand of candidates) {
@@ -550,8 +550,8 @@ export async function runStubTick(
 
       // D-10: intake merge stage (pre-audit) — runs only on 'fresh' verdicts
       // (Pitfall 9: hot-hit/tombstoned never reach the merge stage).
-      if (verdict === 'fresh' && pb !== undefined && cold !== undefined && mergePipeline) {
-        const store = createMergeStore({ pb, cold });
+      if (verdict === 'fresh' && pb !== undefined && mergePipeline) {
+        const store = createMergeStore({ pb });
         const mergeResult = await attemptMerge(
           {
             pipeline: mergePipeline,
@@ -608,7 +608,7 @@ export async function runStubTick(
       } else if (verdict === 'fresh') {
         cLog.debug(
           { stage: 'merge', pipeline: sourcePipeline },
-          'merge stage skipped: unsupported pipeline or pb/cold not provided',
+          'merge stage skipped: unsupported pipeline or pb not provided',
         );
       }
 
@@ -625,8 +625,8 @@ export async function runStubTick(
             source: 'scout',
             decided_at: new Date().toISOString(),
           };
-          if (typeof cold?.create === 'function') {
-            await cold.create(row);
+          if (typeof tombstones?.create === 'function') {
+            await tombstones.create(row);
           } else if (pb?.collection) {
             const coll = pb.collection('tombstone_ledger');
             if (typeof coll?.create === 'function') await coll.create(row);
@@ -665,8 +665,8 @@ export async function runStubTick(
               source: 'listing-screen',
               decided_at: new Date().toISOString(),
             };
-            if (typeof cold?.create === 'function') {
-              await cold.create(row);
+            if (typeof tombstones?.create === 'function') {
+              await tombstones.create(row);
             } else if (pb?.collection) {
               const coll = pb.collection('tombstone_ledger');
               if (typeof coll?.create === 'function') await coll.create(row);
@@ -865,34 +865,6 @@ export async function runStubTick(
     writeHeartbeat(opts.heartbeatDir, def.name, outcome, log);
   }
   return outcome;
-}
-
-// --- Reclaim-defense sizing (D-25, A1; mirrored by infra/oracle/cache-buffer.sh)
-//
-
-/**
- * Idle-reclaim band: the VM must look 22-30% busy. The hold is the 2.5 GiB
- * wired cache by default, shrunk when free memory (minus a safety margin)
- * cannot afford it or when it would push usage past the 30% ceiling.
- */
-export const RECLAIM_FLOOR = 0.22;
-export const RECLAIM_CEILING = 0.3;
-export const DEFAULT_HOLD_MIB = 2560; // 2.5 GiB
-export const HOLD_MARGIN_MIB = 512; // never eat the last 512 MiB of free RAM
-
-/**
- * Hold size in MiB from actual memory at provisioning. Throws on
- * non-positive totals (provisioning bug — fail loudly, never guess).
- */
-export function computeBufferHoldMiB(totalMiB: number, freeMiB: number): number {
-  if (!Number.isFinite(totalMiB) || totalMiB <= 0) {
-    throw new Error(`[scheduler-guard] cannot size reclaim buffer: invalid totalMiB=${totalMiB}`);
-  }
-  const free = Math.min(Math.max(freeMiB, 0), totalMiB);
-  const used = totalMiB - free;
-  const affordable = Math.max(0, free - HOLD_MARGIN_MIB);
-  const toCeiling = Math.max(0, RECLAIM_CEILING * totalMiB - used);
-  return Math.floor(Math.min(DEFAULT_HOLD_MIB, affordable, toCeiling));
 }
 
 export const runPollTick = runStubTick;

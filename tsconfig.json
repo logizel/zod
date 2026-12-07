@@ -15,9 +15,6 @@
       "path": "./packages/db-hot"
     },
     {
-      "path": "./packages/db-cold"
-    },
-    {
       "path": "./packages/dedup"
     },
     {
@@ -34,6 +31,9 @@
     },
     {
       "path": "./packages/sanitize"
+    },
+    {
+      "path": "./packages/net-guard"
     },
     {
       "path": "./packages/browser"

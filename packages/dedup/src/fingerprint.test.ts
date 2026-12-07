@@ -5,11 +5,11 @@
 //  2. tracking params / fragments / trailing slash / host casing normalize
 //     equal; any normalized field change flips the digest
 //  3. empty URL or title raises instead of hashing
-//  4. precheck hits hot first (cold untouched), else exactly one keyed cold
-//     lookup -> fresh | hot-hit | tombstoned
+//  4. precheck hits hot first (tombstones untouched), else exactly one keyed
+//     tombstone lookup -> fresh | hot-hit | tombstoned
 import { describe, expect, it } from 'vitest';
 import { fingerprint, hashUrl, normalizeUrl } from './fingerprint.js';
-import { precheck, type ColdStore, type HotStore } from './precheck.js';
+import { precheck, type HotStore, type TombstoneStore } from './precheck.js';
 
 const INPUT = {
   url: 'https://example.com/hackathon',
@@ -89,12 +89,12 @@ describe('two-tier precheck (behavior 4)', () => {
 
   function stores(hit: boolean, tombstone: boolean): {
     hot: HotStore;
-    cold: ColdStore & { calls: string[] };
+    tombstones: TombstoneStore & { calls: string[] };
   } {
     const calls: string[] = [];
     return {
       hot: { hasFingerprint: async () => hit },
-      cold: {
+      tombstones: {
         calls,
         findTombstone: async (urlHash: string) => {
           calls.push(urlHash);
@@ -106,22 +106,22 @@ describe('two-tier precheck (behavior 4)', () => {
     };
   }
 
-  it('returns hot-hit without touching cold on a hot fingerprint hit', async () => {
-    const { hot, cold } = stores(true, false);
-    await expect(precheck(TRACKED_INPUT, hot, cold)).resolves.toBe('hot-hit');
-    expect(cold.calls).toHaveLength(0);
+  it('returns hot-hit without touching the tombstone store on a hot fingerprint hit', async () => {
+    const { hot, tombstones } = stores(true, false);
+    await expect(precheck(TRACKED_INPUT, hot, tombstones)).resolves.toBe('hot-hit');
+    expect(tombstones.calls).toHaveLength(0);
   });
 
-  it('issues exactly one keyed cold lookup on a hot miss -> tombstoned', async () => {
-    const { hot, cold } = stores(false, true);
-    await expect(precheck(TRACKED_INPUT, hot, cold)).resolves.toBe('tombstoned');
-    expect(cold.calls).toHaveLength(1);
-    expect(cold.calls[0]).toBe(hashUrl(normalizeUrl(INPUT.url)));
+  it('issues exactly one keyed tombstone lookup on a hot miss -> tombstoned', async () => {
+    const { hot, tombstones } = stores(false, true);
+    await expect(precheck(TRACKED_INPUT, hot, tombstones)).resolves.toBe('tombstoned');
+    expect(tombstones.calls).toHaveLength(1);
+    expect(tombstones.calls[0]).toBe(hashUrl(normalizeUrl(INPUT.url)));
   });
 
   it('returns fresh when neither store knows the URL', async () => {
-    const { hot, cold } = stores(false, false);
-    await expect(precheck(TRACKED_INPUT, hot, cold)).resolves.toBe('fresh');
-    expect(cold.calls).toHaveLength(1);
+    const { hot, tombstones } = stores(false, false);
+    await expect(precheck(TRACKED_INPUT, hot, tombstones)).resolves.toBe('fresh');
+    expect(tombstones.calls).toHaveLength(1);
   });
 });

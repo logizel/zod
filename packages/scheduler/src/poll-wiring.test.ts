@@ -60,7 +60,7 @@ describe('scheduler poll wiring (tracer order)', () => {
   it('passes a valid candidate through prefilter → scratchpad → fetch → STEP_2', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -75,7 +75,7 @@ describe('scheduler poll wiring (tracer order)', () => {
     } as any;
     const candidates = [{ url: 'https://example.com/event', title: 'Valid Hackathon 2026', snippet: 'cash prize' }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     expect(fetchCalls).toHaveLength(1);
     const rows = [...(pb as any).__rows.values()];
@@ -87,7 +87,7 @@ describe('scheduler poll wiring (tracer order)', () => {
   it('scout-rejects expired candidates without fetching', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -97,12 +97,12 @@ describe('scheduler poll wiring (tracer order)', () => {
     const def = { name: 'events-stub', expression: '*/20 * * * *', maxRandomDelayMs: 0, description: 'stub' } as any;
     const candidates = [{ url: 'https://example.com/old', title: 'Crypto giveaway airdrop', snippet: 'free tokens' }];
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold, fetch: fetchFn, candidates });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones, fetch: fetchFn, candidates });
 
     expect(fetchCalls).toHaveLength(0);
-    const tombstones = (pb as any).__tombstones;
-    expect(tombstones.length).toBeGreaterThanOrEqual(1);
-    expect(tombstones[0].terminal_status).toBe('scout_rejected');
+    const writtenTombstones = (pb as any).__tombstones;
+    expect(writtenTombstones.length).toBeGreaterThanOrEqual(1);
+    expect(writtenTombstones[0].terminal_status).toBe('scout_rejected');
   });
 });
 
@@ -114,7 +114,7 @@ describe('candidate source injection', () => {
   it('injected fake source list() drives candidates for a per-portal source key', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -138,7 +138,7 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn,
+      pb, hot, tombstones, fetch: fetchFn,
       candidateSources: { 'portal-ctftime': fakeSource },
     });
 
@@ -152,7 +152,7 @@ describe('candidate source injection', () => {
   it('injected fake source list() drives candidates for jobs source', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -176,7 +176,7 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn, candidateSources: { jobs: fakeSource },
+      pb, hot, tombstones, fetch: fetchFn, candidateSources: { jobs: fakeSource },
     });
 
     expect(fetchCalls).toHaveLength(1);
@@ -189,7 +189,7 @@ describe('candidate source injection', () => {
   it('declared candidate source missing logs warning and skips (never static list)', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const logger = makeLogger();
 
     const def = {
@@ -201,14 +201,14 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, candidateSources: {},
+      pb, hot, tombstones, candidateSources: {},
     });
 
     // No scratchpad rows, no tombstones — static list never used
     const rows = [...(pb as any).__rows.values()];
     expect(rows).toHaveLength(0);
-    const tombstones = (pb as any).__tombstones;
-    expect(tombstones).toHaveLength(0);
+    const writtenTombstones = (pb as any).__tombstones;
+    expect(writtenTombstones).toHaveLength(0);
 
     // Warning logged for missing source (args[1] is the message string)
     const warns = logger.records.filter((r: any) => r.level === 'warn');
@@ -218,7 +218,7 @@ describe('candidate source injection', () => {
   it('with live deps injected and no source, POLL_CANDIDATES never processed (zero writes)', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const logger = makeLogger();
 
     const def = {
@@ -228,13 +228,13 @@ describe('candidate source injection', () => {
       description: 'stub',
     } as any;
 
-    await runPollTick(def, logger.log as any, { pb, hot, cold });
+    await runPollTick(def, logger.log as any, { pb, hot, tombstones });
 
     // No sample URLs processed — zero scratchpad/tombstone writes
     const rows = [...(pb as any).__rows.values()];
     expect(rows).toHaveLength(0);
-    const tombstones = (pb as any).__tombstones;
-    expect(tombstones).toHaveLength(0);
+    const writtenTombstones = (pb as any).__tombstones;
+    expect(writtenTombstones).toHaveLength(0);
 
     // 'no candidate source; skipping' warning logged
     const warns = logger.records.filter((r: any) => r.level === 'warn');
@@ -244,7 +244,7 @@ describe('candidate source injection', () => {
   it('explicit candidates override still honored in tests', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -261,7 +261,7 @@ describe('candidate source injection', () => {
     const candidates = [{ url: 'https://example.com/explicit', title: 'Explicit', snippet: 'test' }];
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn, candidates,
+      pb, hot, tombstones, fetch: fetchFn, candidates,
     });
 
     expect(fetchCalls).toHaveLength(1);
@@ -273,7 +273,7 @@ describe('candidate source injection', () => {
   it('ats-json detail override used when present — facade not called', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -303,7 +303,7 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn, candidateSources: { jobs: fakeSource },
+      pb, hot, tombstones, fetch: fetchFn, candidateSources: { jobs: fakeSource },
     });
 
     // Detail fetch called, facade NOT called
@@ -317,7 +317,7 @@ describe('candidate source injection', () => {
   it('facade fallback when ats-json detail returns null', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchCalls: string[] = [];
     const fetchFn = async (url: string) => {
       fetchCalls.push(url);
@@ -343,7 +343,7 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn, candidateSources: { jobs: fakeSource },
+      pb, hot, tombstones, fetch: fetchFn, candidateSources: { jobs: fakeSource },
     });
 
     // Detail called, facade used as fallback
@@ -356,7 +356,7 @@ describe('candidate source injection', () => {
   it('pipeline + candidate_title reach the scratchpad writer', async () => {
     const pb = makePb();
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchFn = async () => ({ markdown: '# content', capped: true, source: 'jina' as const });
     const logger = makeLogger();
 
@@ -376,7 +376,7 @@ describe('candidate source injection', () => {
     } as any;
 
     await runPollTick(def, logger.log as any, {
-      pb, hot, cold, fetch: fetchFn, candidateSources: { jobs: fakeSource },
+      pb, hot, tombstones, fetch: fetchFn, candidateSources: { jobs: fakeSource },
     });
 
     const rows = [...(pb as any).__rows.values()];

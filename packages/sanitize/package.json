@@ -23,7 +23,7 @@
     "@zod/config": "workspace:*",
     "cheerio": "^1.2.0",
     "turndown": "^7.2.0",
-    "@zod/browser": "workspace:*"
+    "@zod/net-guard": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9",

@@ -76,7 +76,7 @@ if [ "$LOCAL" -eq 1 ]; then
 fi
 
 # --- live mode: credentials present, prove the behavior ---------------------
-: "${DASHBOARD_URL:?set DASHBOARD_URL to the Pages shell URL for live edge-reject}"
+: "${DASHBOARD_URL:?set DASHBOARD_URL to the dashboard URL for live edge-reject}"
 STREAM_URL="${DASHBOARD_STREAM_URL:-$DASHBOARD_URL/api/stream}"
 
 code_of() { curl -s -o /dev/null -w '%{http_code}' -m 15 "$1"; }

@@ -7,7 +7,7 @@
  */
 
 import { PollCandidate } from '../ctftime.js';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 import { load } from 'cheerio';
 
 const FEED_URL = 'https://startup.jobs/feed.xml';

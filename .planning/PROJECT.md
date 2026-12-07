@@ -25,7 +25,7 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 - [ ] Poll X/LinkedIn via session-cookie + 45–90m jitter + search-index fallback
 - [ ] Run Scout → Link-Hopper (2 hops max) → Deep-Auditor → Chief Curator with atomic Task_Scratchpad and 429/413 baton-pass + length-stitch
 - [ ] Enforce event rules: Sys/CP/Sec fast-track, 80/20 domain filter, 3-bucket geo/prize (Local / Travel-selected / Online ₹1L+), TBA two-ping 48h loop
-- [ ] Persist hot memory (PocketBase: opportunities + agent_telemetry), cold tombstones + taste_rules (Turso), midnight GC purge with permanent fingerprints
+- [ ] Persist memory in PocketBase (opportunities, agent_telemetry, permanent tombstone_ledger + taste_rules), nightly `.backup` snapshots, midnight GC purge with permanent fingerprints
 - [ ] Route 10 Discord channels with audit cards, deadline reminders, bookmark reactions, #🧠-bot-training-chat taste learning
 - [ ] Serve locked dashboard: Zero Trust gate, rolling agent slots over PocketBase SSE, 2D pool health grid, read-only opportunity/audit boards via Cloudflare Tunnel
 
@@ -41,10 +41,10 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 ## Context
 
 - Target runtime: Oracle Cloud Always-Free ARM Ampere (2–4 OCPUs, 12–24GB RAM, 200GB, 10TB egress), 24/7, zero monthly cost across compute/storage/LLM free tiers
-- Hot DB: PocketBase single-binary SQLite WAL on VM, native SSE; Cold: Turso (5GB, 500M reads) for tombstone_ledger + taste_rules surviving VM rebuild
+- Single store: PocketBase single-binary SQLite WAL on VM with native SSE; tombstone_ledger + taste_rules survive VM rebuild via the nightly `.backup` snapshot
 - Sanitizer: Crawl4AI/Jina + 1 shared headless browser (Playwright), strip scripts/styles/SVG/nav (85–90% token cut), max 2–3 tabs, images/fonts disabled
-- Network: Cloudflare Pages/Vercel dashboard → cloudflared tunnel, zero open inbound ports
-- LLM swarm 2D ladder: Tier1 Groq (llama-3.1-8b-instant, llama-4-scout, qwen3-32b, kimi-k2, gpt-oss-120b/20b, llama-3.3-70b) / Cerebras (llama3.1-8b, gpt-oss-120b, qwen-3-235b, glm-4.7) / GitHub Models (gpt-4.1-mini/4.1, o4-mini, llama-4-maverick) / SambaNova (llama-3.3-70B, R1, Qwen3-32B); Tier2 Mistral pool, Z.ai GLM-4.7-Flash, NVIDIA NIM/Cohere/OpenRouter :free overflow
+- Network: Cloudflare Tunnel + Zero Trust → dashboard served from VM localhost:3000, zero open inbound ports
+- LLM swarm 2D ladder: Tier1 Groq `openai/gpt-oss-120b`; Tier2 Mistral pool, Z.ai GLM-4.7-Flash, NVIDIA NIM, OpenRouter :free overflow
 - Language: TypeScript monorepo (discord.js + Playwright + PocketBase SDK native)
 - Prior research: none yet — research-first selected, will populate `.planning/research/`
 
@@ -63,11 +63,10 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Turso over Cloudflare D1 for cold ledger | 5GB + 500M reads, survives VM rebuild, simple SQLite replica | — Pending |
 | Cloudflare Zero Trust over Discord-OAuth gate | Hard login wall at edge, zero app auth code, covers SSE too | — Pending |
 | TypeScript monorepo (discord.js + Playwright) | Native bot + browser + PB SDK, one toolchain on ARM | — Pending |
-| PocketBase hot + Turso cold split | Zero-latency local ops + off-server permanent memory, no Supabase pauses | — Pending |
-| Tunnel with zero inbound ports | Oracle firewall stays closed, encrypted Pages→VM path | — Pending |
+| PocketBase single store | Zero-latency local ops, one schema/backup path, no second database to keep in sync | — Pending |
+| Tunnel with zero inbound ports | Oracle firewall stays closed, encrypted tunnel to the VM dashboard | — Pending |
 | 2D per-model bucket rotation + scratchpad handoff | Survives 429/413/length mid-STEP_3 without re-scraping | — Pending |
 | Research-first before requirements | Validate stack/features/arch/pitfalls against live docs | — Pending |
 | MVP vertical slices for roadmap | Working alert slice fast, then add pipelines | — Pending |
@@ -83,7 +82,7 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 | Event bucket verbatim reuse | Phase 4 bucket constants (#🔥-priority-sys-cp-sec, #-online-1lakh-plus) | Shipped Phase 5 (05-04) |
 | YC browser-mode + Wellfound fetch-facade | Probe-first mode selection; logged-out only, no credentials | Shipped Phase 5 (05-07) |
 | string-similarity-js@2.1.4 | Audited OK; deprecated string-similarity forbidden | Shipped Phase 5 (05-05) |
-| MergeStore structural port | No db-hot/db-cold import in @zod/dedup; createMergeStore wires PB/cold | Shipped Phase 5 (05-05) |
+| MergeStore structural port | No db-hot import in @zod/dedup; createMergeStore wires PocketBase | Shipped Phase 5 (05-05) |
 
 ## Evolution
 

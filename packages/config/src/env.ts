@@ -9,13 +9,7 @@ export const EnvSchema = z.object({
   PB_SERVICE_EMAIL: z.email(),
   PB_SERVICE_PASSWORD: z.string().min(1),
   JINA_API_KEY: z.string().min(1),
-  TURSO_DATABASE_URL: z.string(),
-  TURSO_AUTH_TOKEN: z.string().min(1),
   GROQ_API_KEY: z.string().min(1),
-  // Optional: GitHub Models was retired on 2026-07-30 and is no longer in the
-  // LLM ladder. Retained as an optional token for future GitHub integrations.
-  GITHUB_TOKEN: z.string().default(''),
-  SAMBANOVA_API_KEY: z.string().default(''),
   // Tier-2 overflow providers (all optional; absent key = bucket not wired).
   MISTRAL_API_KEY: z.string().default(''),
   ZAI_API_KEY: z.string().default(''),

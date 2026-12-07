@@ -14,10 +14,7 @@ const requiredEnv = {
   PB_SERVICE_EMAIL: 'owner@example.com',
   PB_SERVICE_PASSWORD: 's3cret',
   JINA_API_KEY: 'jina-test',
-  TURSO_DATABASE_URL: 'libsql://test.turso.io',
-  TURSO_AUTH_TOKEN: 't0ken',
   GROQ_API_KEY: 'groq-test',
-  GITHUB_TOKEN: 'github-test',
   DISCORD_TOKEN: 'discord-test',
   DISCORD_CHANNEL_OPS_HEALTH: '111000000000000000',
 };

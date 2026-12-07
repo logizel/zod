@@ -309,7 +309,6 @@ describe('triageDiscordInbox', () => {
     expect(router.complete).toHaveBeenCalledWith(
       expect.objectContaining({
         slot: 'discord-triage',
-        priority: 3,
         pipeline: '',
         trace_id: 'triage:1234567890',
       }),

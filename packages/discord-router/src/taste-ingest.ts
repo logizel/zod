@@ -17,7 +17,6 @@
 
 import type { Env } from '@zod/config';
 import { TasteRule } from '@zod/db-hot/schema';
-import { recordTasteRule, type ColdTasteRule, type StatementExecutor } from '@zod/db-cold';
 import { createLogger, type Logger } from '@zod/logger';
 import { createPbClient } from '@zod/db-hot';
 import { getClient } from './gateway.js';
@@ -33,33 +32,39 @@ export interface TasteIngestionDeps {
   pb?: any;
   /** Injected discord.js Client (tests inject a mock). */
   client?: any;
-  /** Cold Turso executor (primary write target for taste rules). */
-  cold?: StatementExecutor;
+}
+
+function isNotFound(err: unknown): boolean {
+  const e = err as { status?: number; response?: { code?: number; status?: number } } | null;
+  return (e?.status ?? e?.response?.code ?? e?.response?.status) === 404;
 }
 
 /**
- * Write a taste rule to the cold Turso ledger (primary), falling back to
- * PocketBase when cold is unavailable. Never throws.
- *
- * `source` is hot-only provenance: it is kept for the PocketBase fallback and
- * is not persisted in the cold schema (which mirrors kind/rule/weight only).
+ * Write a taste rule to PocketBase. Duplicate kind+rule pairs are a no-op so
+ * repeated reactions/commands cannot grow the prompt-injection list. Never
+ * throws: taste-rule capture is advisory and must not break the gateway.
  */
 async function writeTasteRule(
-  deps: { pb: any; cold?: StatementExecutor; log: { warn: (args: any, msg: string) => void } },
-  rule: ColdTasteRule & { source: string },
+  deps: { pb: any; log: { warn: (args: any, msg: string) => void } },
+  rule: { kind: string; rule: string; weight: number; source: string },
 ): Promise<void> {
-  const { pb, cold, log } = deps;
-  if (cold) {
-    try {
-      await recordTasteRule(cold, rule);
-      return;
-    } catch (err) {
-      log.warn({ err: String(err), source: 'taste_rule_cold' }, 'cold taste-rule write failed, falling back to PocketBase');
-    }
-  }
-  // PocketBase fallback
+  const { pb, log } = deps;
   try {
     const coll = pb.collection('taste_rules');
+
+    if (typeof coll.getFirstListItem === 'function') {
+      const kind = rule.kind.replace(/'/g, "''");
+      const text = rule.rule.replace(/'/g, "''");
+      try {
+        await coll.getFirstListItem(`kind = '${kind}' && rule = '${text}'`);
+        return; // already recorded
+      } catch (err) {
+        if (!isNotFound(err)) {
+          // Fall through: create remains the final arbiter.
+        }
+      }
+    }
+
     if (typeof coll.create === 'function') {
       await coll.create({
         kind: rule.kind,
@@ -69,7 +74,7 @@ async function writeTasteRule(
       });
     }
   } catch (err) {
-    log.warn({ err: String(err), source: 'taste_rule_pb' }, 'PocketBase taste-rule write also failed');
+    log.warn({ err: String(err), source: 'taste_rule_pb' }, 'PocketBase taste-rule write failed');
   }
 }
 
@@ -141,7 +146,7 @@ function extractRuleContext(message: any): string {
 
 /** Create a taste ingestion handler with injected dependencies (testable). */
 export function createTasteIngestionHandler(deps: TasteIngestionDeps): TasteIngestionHandler {
-  const { env, log, pb: pbDeps, client: clientDeps, cold } = deps;
+  const { env, log, pb: pbDeps, client: clientDeps } = deps;
   const pbLog = log.child({ component: 'discord-router/taste-ingest' });
 
   // CR-02 / G-06-1: operator allowlist for DM taste-rule creation (Path 3).
@@ -208,7 +213,7 @@ export function createTasteIngestionHandler(deps: TasteIngestionDeps): TasteInge
       });
 
       const pb = await getPb();
-      await writeTasteRule({ pb, cold, log: pbLog }, {
+      await writeTasteRule({ pb, log: pbLog }, {
         kind: tasteRule.kind,
         rule: tasteRule.rule,
         weight: tasteRule.weight,
@@ -260,7 +265,7 @@ export function createTasteIngestionHandler(deps: TasteIngestionDeps): TasteInge
         });
 
         const pb = await getPb();
-        await writeTasteRule({ pb, cold, log: pbLog }, {
+        await writeTasteRule({ pb, log: pbLog }, {
           kind: tasteRule.kind,
           rule: tasteRule.rule,
           weight: tasteRule.weight,
@@ -289,7 +294,7 @@ export function createTasteIngestionHandler(deps: TasteIngestionDeps): TasteInge
         });
 
         const pb = await getPb();
-        await writeTasteRule({ pb, cold, log: pbLog }, {
+        await writeTasteRule({ pb, log: pbLog }, {
           kind: tasteRule.kind,
           rule: tasteRule.rule,
           weight: tasteRule.weight,
@@ -316,12 +321,10 @@ export function startTasteIngestion({
   env,
   log,
   pb,
-  cold,
 }: {
   env: Env;
   log: Logger;
   pb?: any;
-  cold?: StatementExecutor;
 }): void {
-  void createTasteIngestionHandler({ env, log, pb, cold });
+  void createTasteIngestionHandler({ env, log, pb });
 }
