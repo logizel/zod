@@ -35,6 +35,7 @@ Record the installed versions after provisioning (D-21):
 | PocketBase server | `v0.40.5` (Option B verdict, 2026-10-15 — see §1; fallback `v0.35.0`) |
 | cloudflared | `<paste cloudflared --version output>` |
 | Node.js | `>=22` (`node --version`) |
+| Chromium headless shell | `pnpm --filter @zod/browser exec playwright-core --version` |
 
 ## 1. Version policy — PocketBase server v0.40.5
 
@@ -79,6 +80,7 @@ provision — never a silent empty boot) → cloudflared via the apt
 | `infra/cloudflared/pocketbase.service` | `/etc/systemd/system/zod-pocketbase.service` | `--http=127.0.0.1:8090`, `--dir /vol/pb_data` (loopback-only, block volume) |
 | `infra/oracle/cache-buffer.sh` + `.service` | `/opt/zod/cache-buffer.sh` + `zod-cache-buffer.service` | Plan-03 reclaim defense (2.5 GiB wired holder) |
 | `infra/pocketbase/backup.sh` | `zod-pb-backup.service` + `.timer` (generated, daily, `Persistent=true`) | Env-plumbed target; `.backup`, never raw copy |
+| Playwright browser cache | `~/.cache/ms-playwright` | `pnpm --filter @zod/browser exec playwright-core install --with-deps --only-shell chromium` on the VM (needed by listing scrapers and the JS-page fallback) |
 | secrets | `/etc/zod/env` (`chmod 600`) | Every credential from §0; `EnvironmentFile` for scheduler + backup |
 
 ## 4. Closed-network posture (success criterion 3)

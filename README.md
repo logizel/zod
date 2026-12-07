@@ -101,12 +101,16 @@ scripts/
 - Node.js 22+
 - pnpm 10
 - PocketBase 0.40.x (on PATH)
+- Chromium headless shell (Playwright; used by listing scrapers and the JS-page fallback)
 - `.env` file (copy from `.env.example` and fill in credentials)
 
 ### Install
 
 ```bash
 pnpm install
+
+# Chromium headless shell (skip --with-deps on hosts without apt)
+pnpm --filter @zod/browser exec playwright-core install --with-deps --only-shell chromium
 ```
 
 ### Database schema (PocketBase, idempotent)

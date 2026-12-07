@@ -5,8 +5,8 @@
 # a wired anonymous-memory buffer so the box reports a 22-30% busy baseline.
 # The hold size derives from ACTUAL memory at provisioning (never a blind
 # constant): 2.5 GiB by default, shrunk when free RAM cannot afford it or when
-# it would push usage past the 30% ceiling. Formula mirrors the tested spec in
-# packages/scheduler (computeBufferHoldMiB) — change both together.
+# it would push usage past the 30% ceiling. Tune via CACHE_BUFFER_* overrides;
+# this script is the single source of truth for the deployed hold size.
 #
 # Supervised by cache-buffer.service (Restart=always). Install path on the VM
 # is /opt/zod/cache-buffer.sh (placed by the plan-04 rebuild script).
