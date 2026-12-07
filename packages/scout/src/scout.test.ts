@@ -3,7 +3,7 @@ import { prefilter, extractPastDate, isSpam } from './index.js';
 
 describe('scout prefilter', () => {
   it('passes valid future-dated title', () => {
-    expect(prefilter({ title: 'Example Hackathon 2026', snippet: 'Join us on 15 Nov 2026' })).toEqual({ verdict: 'pass' });
+    expect(prefilter({ title: 'Example Hackathon 2026', snippet: 'Join us on 15 Nov 2099' })).toEqual({ verdict: 'pass' });
   });
 
   it('rejects expired past date', () => {

@@ -11,7 +11,7 @@
  */
 
 import { PollCandidate } from '../ctftime.js';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 import { fetchViaBrowser } from '@zod/browser';
 import { load } from 'cheerio';
 

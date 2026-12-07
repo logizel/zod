@@ -3,7 +3,7 @@
 // free-text, combined AND).
 
 import { describe, expect, it } from 'vitest';
-import { handleBoards, handleAuditOlder, lookupTombstone, type StatementExecutor } from './boards.js';
+import { handleBoards, handleAuditOlder, lookupTombstone } from './boards.js';
 
 function mockResponse(): {
   statusCode: number;
@@ -271,26 +271,38 @@ describe('GET /api/boards combined filters (D-10)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Audit log "load older" — Turso tombstone_ledger point lookup (D-11, T-07-06)
+// Audit log "load older" — PocketBase tombstone_ledger point lookup (D-11, T-07-06)
 // ---------------------------------------------------------------------------
 
-function makeFakeDb(rows: unknown[]): StatementExecutor {
+function makeFakePb(row: Record<string, unknown> | null) {
   return {
-    execute: async (_sql: string, args?: unknown[]) => ({ rows }),
+    collection: (name: string) => {
+      if (name !== 'tombstone_ledger') throw new Error(`unexpected collection: ${name}`);
+      return {
+        getFirstListItem: async (_filter: string) => {
+          if (!row) {
+            const err = new Error('not found') as Error & { status: number };
+            err.status = 404;
+            throw err;
+          }
+          return row;
+        },
+      };
+    },
   };
 }
 
 describe('GET /api/audit/older (D-11)', () => {
-  it('returns tombstone from cold ledger by url_hash point lookup', async () => {
+  it('returns tombstone from the ledger by url_hash point lookup', async () => {
     const res = mockResponse();
-    const db = makeFakeDb([{
+    const pb = makeFakePb({
       url_hash: 'abc123',
       fingerprint: 'fp-abc',
       terminal_status: 'rejected',
       source: 'scout-events',
       decided_at: '2026-10-15T10:00:00Z',
-    }]);
-    await handleAuditOlder({ url: '/api/audit/older?url_hash=abc123' } as never, res as never, { db } as never);
+    });
+    await handleAuditOlder({ url: '/api/audit/older?url_hash=abc123' } as never, res as never, { pb } as never);
     expect(res.statusCode).toBe(200);
     const parsed = JSON.parse(res.body!);
     expect(parsed.tombstone).toMatchObject({
@@ -302,8 +314,8 @@ describe('GET /api/audit/older (D-11)', () => {
 
   it('returns null tombstone when hash is unknown', async () => {
     const res = mockResponse();
-    const db = makeFakeDb([]);
-    await handleAuditOlder({ url: '/api/audit/older?url_hash=unknown' } as never, res as never, { db } as never);
+    const pb = makeFakePb(null);
+    await handleAuditOlder({ url: '/api/audit/older?url_hash=unknown' } as never, res as never, { pb } as never);
     expect(res.statusCode).toBe(200);
     const parsed = JSON.parse(res.body!);
     expect(parsed.tombstone).toBeNull();
@@ -311,28 +323,28 @@ describe('GET /api/audit/older (D-11)', () => {
 
   it('rejects missing url_hash with 400', async () => {
     const res = mockResponse();
-    const db = makeFakeDb([]);
-    await handleAuditOlder({ url: '/api/audit/older' } as never, res as never, { db } as never);
+    const pb = makeFakePb(null);
+    await handleAuditOlder({ url: '/api/audit/older' } as never, res as never, { pb } as never);
     expect(res.statusCode).toBe(400);
     const parsed = JSON.parse(res.body!);
     expect(parsed.error).toBe('url_hash required');
   });
 
-  it('lookupTombstone returns null for empty rows', async () => {
-    const db = makeFakeDb([]);
-    const result = await lookupTombstone(db, 'anything');
+  it('lookupTombstone returns null when PocketBase reports not found', async () => {
+    const pb = makeFakePb(null);
+    const result = await lookupTombstone(pb as never, 'anything');
     expect(result).toBeNull();
   });
 
-  it('lookupTombstone maps row to ColdTombstone', async () => {
-    const db = makeFakeDb([{
+  it('lookupTombstone maps a PocketBase row to the tombstone shape', async () => {
+    const pb = makeFakePb({
       url_hash: 'xyz',
       fingerprint: 'fp-xyz',
       terminal_status: 'tombstoned',
       source: 'scout-local',
       decided_at: '2026-10-16T08:00:00Z',
-    }]);
-    const result = await lookupTombstone(db, 'xyz');
+    });
+    const result = await lookupTombstone(pb as never, 'xyz');
     expect(result).toMatchObject({
       url_hash: 'xyz',
       terminal_status: 'tombstoned',

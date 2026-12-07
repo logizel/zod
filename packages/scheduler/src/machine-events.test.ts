@@ -84,7 +84,7 @@ describe('scheduler machine events', () => {
     const machineEvents: MachineRow[] = [];
     const pb = makePb(machineEvents);
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchFn = async () => ({
       markdown: '# capped markdown payload',
       capped: true,
@@ -95,7 +95,7 @@ describe('scheduler machine events', () => {
     await runPollTick(DEF, logger.log as any, {
       pb,
       hot,
-      cold,
+      tombstones,
       fetch: fetchFn as never,
       candidates: [{ url: 'https://example.com/event', title: 'Valid Hackathon 2026', snippet: 'cash prize' }],
     });
@@ -117,14 +117,14 @@ describe('scheduler machine events', () => {
     const machineEvents: MachineRow[] = [];
     const pb = makePb(machineEvents);
     const hot = { hasFingerprint: async () => false };
-    const cold = { findTombstone: async () => null };
+    const tombstones = { findTombstone: async () => null };
     const fetchFn = async () => ({ markdown: 'x', capped: true, source: 'jina' as const });
     const logger = makeLogger();
 
     await runPollTick(DEF, logger.log as any, {
       pb,
       hot,
-      cold,
+      tombstones,
       fetch: fetchFn as never,
       candidates: [{ url: 'https://example.com/old', title: 'Crypto giveaway airdrop', snippet: 'free tokens' }],
     });

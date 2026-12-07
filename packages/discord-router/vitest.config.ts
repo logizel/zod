@@ -12,14 +12,10 @@ export default defineConfig({
     env: {
       PB_SERVICE_EMAIL: 'test@example.com',
       PB_SERVICE_PASSWORD: 'test-password',
-      TURSO_DATABASE_URL: 'libsql://test.turso.io',
-      TURSO_AUTH_TOKEN: 'test-token',
       JINA_API_KEY: 'test-jina-key',
       GROQ_API_KEY: 'test-groq-key',
-      GITHUB_TOKEN: 'test-github-token',
-      DISCORD_TOKEN: 'test-discord-token',
-      SAMBANOVA_API_KEY: '',
-    },
+          DISCORD_TOKEN: 'test-discord-token',
+        },
   },
   resolve: {
     alias: {
@@ -29,6 +25,7 @@ export default defineConfig({
       '@zod/db-hot/scratchpad': resolve(here, '../db-hot/src/scratchpad.ts'),
       '@zod/sanitize$': resolve(here, '../sanitize/src/index.ts'),
       '@zod/sanitize/fetch': resolve(here, '../sanitize/src/fetch.ts'),
+      '@zod/net-guard': resolve(here, '../net-guard/src/index.ts'),
       '@zod/browser': resolve(here, '../browser/src/index.ts'),
       '@zod/discord-router/portals/ctftime': resolve(here, './src/portals/ctftime.ts'),
       '@zod/discord-router/portals/clist': resolve(here, './src/portals/clist.ts'),

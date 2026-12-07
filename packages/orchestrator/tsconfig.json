@@ -10,7 +10,6 @@
   "include": ["src"],
   "references": [
     { "path": "../config" },
-    { "path": "../db-cold" },
     { "path": "../db-hot" },
     { "path": "../dedup" },
     { "path": "../discord-router" },

@@ -1,12 +1,11 @@
 // 2D LLM ladder configuration — provider × model bucket table.
 //
-// Tier1: permanent free tier (Groq gpt-oss-120b) + SambaNova paid opt-in.
+// Tier1: permanent free tier (Groq gpt-oss-120b).
 // Tier2: overflow (Mistral, Z.ai, NVIDIA NIM, OpenRouter :free).
 //   Engages only when ALL Tier1 buckets are unavailable (COOLDOWN or DAILY-CAP).
 //
 // Cerebras is intentionally absent from both tiers (D-04, SWM-06).
-// Zero-cost constraint: paid-opt-in providers (SambaNova developer tier) are excluded
-// unless the operator opts in (includePaidOptIn).
+// Zero-cost constraint: every bucket is a permanent free tier (costTier 'zero').
 
 import type { BucketDef } from './bucket.js';
 
@@ -27,20 +26,17 @@ export interface LadderBucketDef extends BucketDef {
 }
 
 const GROQ_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' };
-const SAMBANOVA_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 8192, costTier: 'paid-opt-in' };
 
 const MISTRAL_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' };
 const ZAI_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' };
 const NVIDIA_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' };
 const OPENROUTER_CAP: ProviderCapability = { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' };
 
-/** Tier 1 — permanent free tiers (no credit card). SambaNova is paid-opt-in. */
+/** Tier 1 — permanent free tier (no credit card). */
 export const TIER1_MODELS: LadderBucketDef[] = [
   // Best general-purpose model on Groq's free plan: 120B params, 131K context,
   // 8K TPM / 1K RPD. Replaces the retired Llama model IDs.
   { provider: 'groq', model: 'openai/gpt-oss-120b', tier: 'tier1', capability: GROQ_CAP },
-  // SambaNova is paid-opt-in and is filtered out unless explicitly enabled.
-  { provider: 'sambanova', model: 'Meta-Llama-3.3-70B-Instruct', tier: 'tier1', capability: SAMBANOVA_CAP },
 ];
 
 /** Tier 2 — overflow; engages only after Tier1 exhausts. */
@@ -81,11 +77,8 @@ export class LadderConfig {
   readonly tier2: LadderBucketDef[];
   readonly all: LadderBucketDef[];
 
-  constructor(opts?: { includePaidOptIn?: boolean }) {
-    const includePaid = opts?.includePaidOptIn ?? false;
-    this.tier1 = includePaid
-      ? TIER1_MODELS
-      : TIER1_MODELS.filter((d) => d.capability.costTier !== 'paid-opt-in');
+  constructor() {
+    this.tier1 = TIER1_MODELS;
     this.tier2 = TIER2_MODELS;
     this.all = [...this.tier1, ...this.tier2];
   }
@@ -131,5 +124,5 @@ export class LadderConfig {
   }
 }
 
-/** Default ladder config (paid-opt-in excluded by default — zero-cost constraint). */
+/** Default ladder config (zero-cost buckets only). */
 export const DEFAULT_LADDER = new LadderConfig();

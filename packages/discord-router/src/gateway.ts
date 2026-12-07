@@ -1,7 +1,6 @@
 import { Client, GatewayIntentBits, Partials } from 'discord.js';
 import type { Env } from '@zod/config';
 import { createLogger } from '@zod/logger';
-import { createTursoClient, clientExecutor, type StatementExecutor } from '@zod/db-cold';
 import { startBookmarkHandler } from './bookmark.js';
 import { startTasteIngestion } from './taste-ingest.js';
 
@@ -17,13 +16,11 @@ export interface GatewayDeps {
   log: ReturnType<typeof createLogger>;
   /** Shared PocketBase client for bookmark/taste handlers (optional in tests). */
   pb?: unknown;
-  /** Cold Turso executor for taste-rule writes (primary). Constructed from env when omitted. */
-  cold?: StatementExecutor;
   /** Called when Discord login fails so the process can exit non-zero. */
   onLoginError?: (err: unknown) => void;
 }
 
-export function startGateway({ env, log, pb, cold, onLoginError }: GatewayDeps): Client {
+export function startGateway({ env, log, pb, onLoginError }: GatewayDeps): Client {
   const client = new Client({
     intents: [
     GatewayIntentBits.GuildMessages,
@@ -35,15 +32,6 @@ export function startGateway({ env, log, pb, cold, onLoginError }: GatewayDeps):
 
   clientInstance = client;
 
-  // Cold Turso executor for taste-rule writes (Turso primary, PB fallback).
-  const coldExecutor = cold ?? (() => {
-    try {
-      return clientExecutor(createTursoClient(env));
-    } catch {
-      return undefined;
-    }
-  })();
-
   client.once('ready', () => {
     log.info({ tag: client.user?.tag }, `Logged in as ${client.user?.tag ?? 'unknown'}`);
 
@@ -52,8 +40,7 @@ export function startGateway({ env, log, pb, cold, onLoginError }: GatewayDeps):
     // Bookmark reaction handler (UI-02, D-05).
     startBookmarkHandler({ env, log, pb });
     // Taste rule ingestion (MEM-04, D-11): reaction, !rule, and DM paths.
-    // Cold Turso primary with PocketBase fallback.
-    startTasteIngestion({ env, log, pb, cold: coldExecutor });
+    startTasteIngestion({ env, log, pb });
   });
 
   client.on('error', (err) => {

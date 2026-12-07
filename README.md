@@ -34,8 +34,11 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
                                          │
                                          ▼
                               ┌──────────────────┐
-                              │  Turso           │
-                              │  (cold ledger)   │
+                              │  PocketBase      │
+                              │  (single store:  │
+                              │  opps, telemetry,│
+                              │  tombstones,     │
+                              │  taste rules)    │
                               └──────────────────┘
                                          │
                                          ▼
@@ -57,8 +60,7 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 
 - Node.js 22 LTS (Iron) + TypeScript ~5.9 + pnpm workspaces 10.x
 - discord.js v14 — Discord Gateway bot
-- PocketBase v0.35.x — hot DB (opportunities, agent_telemetry)
-- Turso via `@libsql/client` — cold ledger (tombstones, taste rules)
+- PocketBase v0.40.x — single durable store (opportunities, telemetry, tombstones, taste rules), nightly `.backup` snapshots
 - Playwright Chromium (headless shell) — shared browser for JS-heavy portals
 - kelektiv/node-cron v4 — poll schedulers with noOverlap + jitter
 - zod v4 — runtime validation
@@ -70,22 +72,23 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 apps/
   bot/             Discord bot (gateway + router + relay + reminders)
   dashboard/       Dashboard static UI
-  dashboard-server/ SSE hub + REST API + GC + ops alerts
-  scheduler/       Poll + audit + GC scheduler
+  dashboard-server/ SSE hub + REST API + static dashboard
+  scheduler/       Cron registry + poll/audit/GC jobs + ops alerts
 packages/
   config/          Env schema (zod) + parse
   db-hot/          PocketBase client + schemas + telemetry
-  db-cold/         Turso client + tombstone + taste rules
   dedup/           Fingerprinting + merger
   discord-router/  Portal scrapers + gateway + bookmark + taste ingest
-  llm/             LlmRouter + adapters (Groq, SambaNova, Mistral, Z.ai, NVIDIA, OpenRouter)
+  llm/             LlmRouter + Groq/OpenAI-compatible adapters
   logger/          pino wrapper
+  net-guard/       SSRF/URL guard shared by fetchers and portals
   orchestrator/    Audit pipeline (rule pack → router → gates → write/tombstone)
-  sanitize/        HTML → markdown sanitization
-  scheduler-registry/ Cron job registry
+  scheduler/       Cron registry + GC + ops alerts (package name @zod/scheduler-registry)
+  browser/         Shared Playwright instance + tab queue (injected, never imported by sanitize)
+  sanitize/        Direct HTTP → Jina → injected browser; cheerio/turndown sanitize
 infra/
   oracle/          rebuild.sh + drills
-  cloudflared/     bot systemd unit
+  cloudflared/     tunnel config + systemd units
 scripts/
   dev-local.mjs    One-command local stack
   verify-local.mjs Full verification gates
@@ -106,15 +109,15 @@ scripts/
 pnpm install
 ```
 
-### Cold ledger schema (Turso, once per database)
+### Database schema (PocketBase, idempotent)
 
 ```bash
-# requires TURSO_DATABASE_URL + TURSO_AUTH_TOKEN (env or .env)
-pnpm db:cold:apply
+# creates/updates every collection + index; safe to re-run
+pnpm exec tsx packages/db-hot/scripts/bootstrap-pb.ts
 ```
 
-The script is idempotent (`CREATE ... IF NOT EXISTS`) and is the same path
-`infra/oracle/rebuild.sh` uses on the VM.
+`pnpm dev` runs this automatically before starting the stack; `rebuild.sh`
+restores the latest `pb_data` snapshot on a fresh VM.
 
 ### Build
 
@@ -200,7 +203,7 @@ Midnight garbage collector:
 
 ## LLM Ladder
 
-Tier 1 (free): Groq → SambaNova (paid opt-in)
+Tier 1 (free): Groq `openai/gpt-oss-120b`
 Tier 2 (overflow, key-gated): Mistral, Z.ai, NVIDIA NIM, OpenRouter :free
 
 Tier-2 adapters are constructed only when their provider API key is configured. Missing keys mean those buckets are skipped entirely — never attempted.

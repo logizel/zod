@@ -17,9 +17,9 @@ export async function readLootRules(url: string): Promise<string | null> {
     return null; // link_hop_failed — tombstoned by caller
   }
 
-  // Step 2: fetch the final URL through the sanitize facade (Jina → browser).
+  // Step 2: fetch the final URL through the sanitize facade (direct → Jina).
   // validateUrl is applied inside fetch (SSRF guard on the fetch target too).
-  let result: { markdown: string; capped: boolean; source: 'jina' | 'browser' };
+  let result: { markdown: string; capped: boolean; source: 'direct' | 'jina' | 'browser' };
   try {
     result = await fetch(hop.finalUrl);
   } catch {

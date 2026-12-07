@@ -75,8 +75,6 @@ describe('env-drift bijection (.env.example ↔ EnvSchema)', () => {
       'DISCORD_CHANNEL_ONLINE_1LAKH',
       'JINA_API_KEY',
       'GROQ_API_KEY',
-      'GITHUB_TOKEN',
-      'SAMBANOVA_API_KEY',
     ];
 
     const missingFromSchema = canaryKeys.filter((k) => !schemaKeys.includes(k));

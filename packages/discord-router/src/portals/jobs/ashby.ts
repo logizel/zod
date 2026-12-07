@@ -7,7 +7,7 @@
  */
 
 import { PollCandidate } from '../ctftime.js';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 
 const DEFAULT_ASHBY_BOARD = 'zod'; // placeholder — replaced by config in production
 

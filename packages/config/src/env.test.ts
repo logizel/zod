@@ -5,8 +5,6 @@ const REQUIRED = {
   JINA_API_KEY: 'jina-test',
   PB_SERVICE_EMAIL: 'owner@example.com',
   PB_SERVICE_PASSWORD: 's3cret',
-  TURSO_DATABASE_URL: 'libsql://zod-turso.turso.io',
-  TURSO_AUTH_TOKEN: 't0ken',
   GROQ_API_KEY: 'groq-test-key',
   DISCORD_TOKEN: 'discord-test-token',
 } as const;

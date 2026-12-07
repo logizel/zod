@@ -84,7 +84,7 @@ Recent decisions affecting current work:
 - [Roadmap]: Cerebras disabled by default (billing trap) — enforced in Phase 3 gateway
 - [Roadmap]: Dedup merger (EVT-07) ships with Jobs/Loot phase, not scraper foundation — needs live multi-source volume
 - [Phase 01]: Approved all seven recency-flagged packages; installed six, eventsource deferred to 01-02 — Wave 1 merge verified: build + vitest 5/5 green
-- [Phase 01]: Confirmed five-collection schema lock (confirm-full-set) with one-way-migration acknowledgment — Wave 2 merged: build + 50/50 vitest green; Turso live proof deferred to 01-04 drill
+- [Phase 01]: Confirmed five-collection schema lock (confirm-full-set) with one-way-migration acknowledgment — Wave 2 merged: build + 50/50 vitest green
 - [Phase 01]: Selected PB server v0.40.5 (Option B, Go HTTP DoS fix) over locked v0.35.x; fallback to v0.35.x on incompatibility; drills prove in local modes, live deferred to real host — Wave 3 merged: build + 50/50 green, four drills PASS in local modes
 - [Phase 05 05-08]: D-14 one-way schema migration — nullable/defaulted fields only, no new collection, HOT_COLLECTIONS untouched (locked CONTEXT decision)
 - [Phase 05 05-08]: resolveChannel env-ID-first for three new bucket channels before exact-name fallback; unknown channels keep skip path (Pitfall 8)
@@ -104,7 +104,7 @@ Recent decisions affecting current work:
 - [Phase 05]: Wellfound primary mode = fetch-facade (native fetch): probe showed wellfound.com/jobs serves full listing markup (215 anchors, ~110 job/company hrefs, __NEXT_DATA__) to a logged-out plain fetch; exactly-one fetchViaBrowser fallback on shell detection
 - [Phase 05]: No scheduler/registry/.env changes — new sources ride the existing JOB_POLL_JOBS jobs tick (05-01 cadence)
 - [Phase 05 05-05]: string-similarity-js@2.1.4 selected (audited OK per 05-RESEARCH.md); deprecated string-similarity forbidden (Pitfall 4)
-- [Phase 05 05-05]: MergeStore port kept structural in @zod/dedup — no db-hot/db-cold import; createMergeStore wires PB/cold at scheduler/orchestrator layer
+- [Phase 05 05-05]: MergeStore port kept structural in @zod/dedup — no db-hot import; createMergeStore wires PocketBase at scheduler/orchestrator layer
 - [Phase 05 05-05]: Intake merge runs only on precheck 'fresh' verdicts (Pitfall 9); hot-hit/tombstoned bypass; missing pb → graceful skip
 - [Phase 05]: No production-code changes for Task 1 (test-only gate per plan prohibition)
 - [Phase 05]: Minimal production change for Task 2: added export keyword to EnvSchema only, no parsing/default changes

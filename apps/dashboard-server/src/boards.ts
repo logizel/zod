@@ -253,19 +253,17 @@ export function handleBoards(
 }
 
 // ---------------------------------------------------------------------------
-// Audit & rejection log "load older" — Turso tombstone_ledger point lookup (D-11)
+// Audit & rejection log "load older" — PocketBase tombstone_ledger lookup (D-11)
 // ---------------------------------------------------------------------------
 
-/** Minimal statement executor surface (mirrors packages/db-cold/src/client.ts). */
-export interface StatementExecutor {
-  execute(sql: string, args?: unknown[]): Promise<{ rows: unknown[] }>;
+/** Minimal PocketBase surface for the read-only tombstone point lookup. */
+export interface TombstoneLookupPb {
+  collection(name: string): {
+    getFirstListItem(filter: string, options?: unknown): Promise<Record<string, unknown>>;
+  };
 }
 
-/** Tombstone point-lookup SQL (read-only, no mutation endpoint exposed). */
-export const LOOKUP_TOMBSTONE_SQL =
-  'SELECT url_hash, fingerprint, terminal_status, source, decided_at FROM tombstone_ledger WHERE url_hash = ? LIMIT 1';
-
-export type ColdTombstone = {
+export type Tombstone = {
   url_hash: string;
   fingerprint: string;
   terminal_status: string;
@@ -273,33 +271,44 @@ export type ColdTombstone = {
   decided_at: string;
 };
 
-function asTombstone(row: unknown): ColdTombstone {
-  const record = row as Record<string, unknown>;
+function isNotFound(err: unknown): boolean {
+  const e = err as { status?: number; response?: { code?: number; status?: number } } | null;
+  return (e?.status ?? e?.response?.code ?? e?.response?.status) === 404;
+}
+
+function asTombstone(row: Record<string, unknown>): Tombstone {
   return {
-    url_hash: String(record['url_hash']),
-    fingerprint: String(record['fingerprint']),
-    terminal_status: String(record['terminal_status']),
-    source: String(record['source'] ?? ''),
-    decided_at: String(record['decided_at']),
+    url_hash: String(row['url_hash']),
+    fingerprint: String(row['fingerprint']),
+    terminal_status: String(row['terminal_status']),
+    source: String(row['source'] ?? ''),
+    decided_at: String(row['decided_at']),
   };
 }
 
-/** Exactly one keyed statement; null when the hash is unknown. */
+/** Exactly one keyed read; null when the hash is unknown. */
 export async function lookupTombstone(
-  db: StatementExecutor,
+  pb: TombstoneLookupPb,
   urlHash: string,
-): Promise<ColdTombstone | null> {
-  const { rows } = await db.execute(LOOKUP_TOMBSTONE_SQL, [urlHash]);
-  if (rows.length === 0) return null;
-  return asTombstone(rows[0]);
+): Promise<Tombstone | null> {
+  const escaped = urlHash.replace(/'/g, "''");
+  try {
+    const row = await pb
+      .collection('tombstone_ledger')
+      .getFirstListItem(`url_hash = '${escaped}'`);
+    return asTombstone(row);
+  } catch (err) {
+    if (isNotFound(err)) return null;
+    throw err;
+  }
 }
 
-/** Handle GET /api/audit/older?url_hash=<hash> — read-only point lookup into Turso cold ledger. */
+/** Handle GET /api/audit/older?url_hash=<hash> — read-only point lookup. */
 export type HandleAuditOlderOpts = {
-  db: StatementExecutor;
+  pb: TombstoneLookupPb;
 };
 
-export function handleAuditOlder(
+export async function handleAuditOlder(
   _req: { url: string | null },
   res: {
     writeHead: (status: number, headers: Record<string, string>) => void;
@@ -313,15 +322,15 @@ export function handleAuditOlder(
   if (!urlHash) {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'url_hash required' }));
-    return Promise.resolve();
+    return;
   }
-  return lookupTombstone(opts.db, urlHash)
-    .then((tombstone) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ tombstone }));
-    })
-    .catch((err) => {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'lookup failed', message: String(err) }));
-    });
+
+  try {
+    const tombstone = await lookupTombstone(opts.pb, urlHash);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ tombstone }));
+  } catch (err) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'lookup failed', message: String(err) }));
+  }
 }

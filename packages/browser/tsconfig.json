@@ -8,5 +8,5 @@
   },
   "exclude": ["src/**/*.test.ts"],
   "include": ["src"],
-  "references": []
+  "references": [{ "path": "../net-guard" }]
 }

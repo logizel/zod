@@ -579,7 +579,6 @@ async function classifyWithLlm(
     slot: 'discord-triage',
     pipeline: '',
     url: row.message_url ?? '',
-    priority: 3,
     trace_id: `triage:${row.message_id}`,
     agent: 'orchestrator:discord-triage',
   });

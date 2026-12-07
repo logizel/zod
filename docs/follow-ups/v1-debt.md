@@ -28,7 +28,6 @@ These items were knowingly deferred at v1 close. None block the release; each ha
 | ID | Item | Evidence | Impact | Next action |
 |----|------|----------|--------|-------------|
 | D-08 | Secrets-scan fallback is blind to subdirectory `.env` and default token files | `01-MILESTONE-AUDIT.md` H-03; `infra/oracle/drills/secrets-scan.sh` | Local fallback can miss a committed secret | Extend fallback globs; install gitleaks in CI |
-| D-09 | `seed.sql` has no consumer in rebuild | `infra/turso/seed.sql`; milestone audit W-1 | Empty seed is harmless today, but drift risk | Apply seed during rebuild or delete the file |
 | D-10 | Watchdog URLs validated only at fire time | `infra/oracle/watchdog.sh`; milestone audit W-3 | A malformed URL fails at the worst moment | Assert URLs during provision/rebuild |
 | D-11 | Hand-rolled PocketBase filter escaping | `packages/orchestrator/src/orchestrator.ts:429` | Current `urlHash` is hex and safe; fragile pattern | Use a validated parameter builder or assert hex input |
 | D-12 | DM casing fragility in Discord handlers | `06-REVIEW-DISPOSITION.md` WR-01 | Masked by `guild === null` fallback | Normalize command casing explicitly |

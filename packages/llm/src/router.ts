@@ -5,24 +5,22 @@
 // SWM-04: 429/413 baton-pass with zero re-scrape; step_1+step_2 re-issued to fallback.
 // SWM-05: finish_reason:length stitched into one complete JSON verdict.
 // SWM-06: Tier1 → Tier2 overflow (Tier2 only when ALL Tier1 buckets unavailable),
-//         Cerebras absent, Curator > Auditor > Scout priority lanes,
-//         daily-cap bulkheads, zero-cost spend circuit-breaker.
+//         Cerebras absent, daily-cap bulkheads, zero-cost spend circuit-breaker.
 
 import { BucketRegistry, BucketState, type BucketDef } from './bucket.js';
 import { Stitcher } from './stitch.js';
 import { writeBucketState, type BucketStateInput } from './telemetry.js';
 import type { ChatMessage, ChatResult, ChatOutcome } from './adapters/groq.js';
 import { GroqAdapter } from './adapters/groq.js';
-import { SambaNovaAdapter } from './adapters/sambanova.js';
-import { MistralAdapter } from './adapters/mistral.js';
-import { OpenRouterAdapter } from './adapters/openrouter.js';
-import { ZaiAdapter } from './adapters/zimai.js';
-import { NvidiaAdapter } from './adapters/nvidia.js';
+import {
+  OpenAICompatibleAdapter,
+  isOpenAICompatibleProvider,
+  type OpenAICompatibleProviderId,
+} from './adapters/openai-compatible.js';
 import { LadderConfig, DEFAULT_LADDER, type LadderBucketDef } from './ladder.js';
-import { PriorityQueue, type Priority } from './priority.js';
 import { SpendCircuitBreaker } from './circuit-breaker.js';
 import { parseLlmJson } from './json.js';
-import { env } from '@zod/config';
+import { env, type Env } from '@zod/config';
 import { createLogger } from '@zod/logger';
 
 const log = createLogger('info').child({ component: 'llm/router' });
@@ -34,7 +32,6 @@ export interface CompleteOptions {
   slot: string;    // rolling agent slot id
   pipeline: string; // pipeline name (events | jobs | loot | local | social)
   url?: string;    // candidate URL (for telemetry row)
-  priority?: Priority; // shared-pool priority lane (Curator 1 > Auditor 2 > Scout 3)
   /** Machine-glass trace key (defaults to empty; callers pass the URL hash). */
   trace_id?: string;
   /** Rolling agent id for machine_events (defaults to `llm:<slot>`). */
@@ -42,10 +39,10 @@ export interface CompleteOptions {
 }
 
 export interface CompleteResult {
-  verdict: unknown;   // parsed JSON verdict, or 'UNVERIFIED' / 'POOL_SATURATED'
+  verdict: unknown;   // parsed JSON verdict, or 'UNVERIFIED'
   bucket: string | null;     // which bucket produced the verdict ("tier/provider:model")
   path: string[];     // every bucket + tier attempted ("tier1/groq:openai/gpt-oss-120b")
-  reason?: string;    // why no verdict was produced (exhaustion / pool saturation)
+  reason?: string;    // why no verdict was produced (bucket exhaustion)
 }
 
 /** Structural sink for bucket telemetry writes (decouples router from PocketBase type). */
@@ -80,7 +77,14 @@ export interface LlmMachineEvent {
 }
 
 const UNVERIFIED = 'UNVERIFIED';
-const POOL_SATURATED = 'POOL_SATURATED';
+
+/** Env variable holding each OpenAI-compatible provider's key. */
+const OPENAI_COMPATIBLE_ENV_KEYS = {
+  mistral: 'MISTRAL_API_KEY',
+  zai: 'ZAI_API_KEY',
+  nvidia: 'NVIDIA_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
+} as const satisfies Record<OpenAICompatibleProviderId, keyof Env>;
 
 /**
  * LlmRouter.complete() — tries Tier1 buckets first (canFire only), falls through
@@ -96,14 +100,12 @@ export class LlmRouter {
   private adapters = new Map<string, { chat: (m: ChatMessage[]) => Promise<ChatOutcome> }>();
   private stitchers = new Map<string, Stitcher>();
   private telemetry: TelemetrySink | null;
-  private queue: PriorityQueue;
   private breaker: SpendCircuitBreaker;
 
   constructor(
     telemetry: TelemetrySink | null = null,
     opts?: {
       ladder?: LadderConfig;
-      queue?: PriorityQueue;
       breaker?: SpendCircuitBreaker;
     },
   ) {
@@ -111,8 +113,7 @@ export class LlmRouter {
     this.ladder.assertNoCerebras(); // D-04 enforcement: fail loud if Cerebras leaked in
     this.registry = new BucketRegistry(this.ladder.all);
     this.telemetry = telemetry;
-    this.queue = opts?.queue ?? new PriorityQueue();
-    this.breaker = opts?.breaker ?? new SpendCircuitBreaker({ paidOptIn: !!env.SAMBANOVA_API_KEY });
+    this.breaker = opts?.breaker ?? new SpendCircuitBreaker();
     this.buildAdapters();
   }
 
@@ -121,49 +122,18 @@ export class LlmRouter {
       const key = `${def.provider}:${def.model}`;
       let adapter: { chat: (m: ChatMessage[]) => Promise<ChatOutcome> } | null = null;
 
-      switch (def.provider) {
-        case 'groq':
-          adapter = new GroqAdapter(env.GROQ_API_KEY, def.model);
-          break;
-        case 'sambanova':
-          // paid-opt-in: only wire up when the operator provided an API key.
-          if (!env.SAMBANOVA_API_KEY) {
-            log.debug({ provider: def.provider, model: def.model }, 'sambanova adapter skipped: no SAMBANOVA_API_KEY');
-            continue;
-          }
-          adapter = new SambaNovaAdapter(env.SAMBANOVA_API_KEY, def.model);
-          break;
-        case 'mistral':
-          if (!env.MISTRAL_API_KEY) {
-            log.debug({ provider: def.provider, model: def.model }, 'mistral adapter skipped: no MISTRAL_API_KEY');
-            continue;
-          }
-          adapter = new MistralAdapter(env.MISTRAL_API_KEY, def.model);
-          break;
-        case 'openrouter':
-          if (!env.OPENROUTER_API_KEY) {
-            log.debug({ provider: def.provider, model: def.model }, 'openrouter adapter skipped: no OPENROUTER_API_KEY');
-            continue;
-          }
-          adapter = new OpenRouterAdapter(env.OPENROUTER_API_KEY, def.model);
-          break;
-        case 'zai':
-          if (!env.ZAI_API_KEY) {
-            log.debug({ provider: def.provider, model: def.model }, 'zai adapter skipped: no ZAI_API_KEY');
-            continue;
-          }
-          adapter = new ZaiAdapter(env.ZAI_API_KEY, def.model);
-          break;
-        case 'nvidia':
-          if (!env.NVIDIA_API_KEY) {
-            log.debug({ provider: def.provider, model: def.model }, 'nvidia adapter skipped: no NVIDIA_API_KEY');
-            continue;
-          }
-          adapter = new NvidiaAdapter(env.NVIDIA_API_KEY, def.model);
-          break;
-        default:
-          log.warn({ provider: def.provider }, 'LlmRouter: unknown provider, skipping');
+      if (def.provider === 'groq') {
+        adapter = new GroqAdapter(env.GROQ_API_KEY, def.model);
+      } else if (isOpenAICompatibleProvider(def.provider)) {
+        const apiKey = env[OPENAI_COMPATIBLE_ENV_KEYS[def.provider]];
+        if (!apiKey) {
+          log.debug({ provider: def.provider, model: def.model }, `${def.provider} adapter skipped: no API key`);
           continue;
+        }
+        adapter = new OpenAICompatibleAdapter(def.provider, apiKey, def.model);
+      } else {
+        log.warn({ provider: def.provider }, 'LlmRouter: unknown provider, skipping');
+        continue;
       }
 
       this.adapters.set(key, adapter);
@@ -177,57 +147,68 @@ export class LlmRouter {
    * source URL is never re-fetched (SWM-04).
    */
   async complete(opts: CompleteOptions): Promise<CompleteResult> {
-    const { messages, step1, step2, slot, pipeline, url = '', priority } = opts;
+    const { messages, step1, step2, slot, pipeline, url = '' } = opts;
     const traceId = opts.trace_id ?? '';
     const agent = opts.agent ?? `llm:${slot}`;
     const path: string[] = [];
 
-    // Shared-pool admission control: Curator(1) > Auditor(2) > Scout(3),
-    // per-lane + global in-flight caps (T-03-08).
-    let jobId: string | null = null;
-    if (priority !== undefined) {
-      // Inline admission: complete() runs the job in this call, so it must
-      // occupy an in-flight slot (not a pending lane slot) or it leaks and
-      // saturates the lane after cap calls.
-      jobId = this.queue.admit({ messages, step1, step2, slot, pipeline, url }, priority);
-      if (jobId === null) {
-        this.emitMachine({
-          trace_id: traceId,
-          agent,
-          pipeline,
-          url,
-          tool: 'llm.pool',
-          status: 'skip',
-          detail: 'shared-pool at in-flight cap',
-        });
-        return { verdict: POOL_SATURATED, bucket: null, path, reason: 'shared-pool at in-flight cap' };
+    // Build the full message set. Rule-pack callers already include step_1 +
+    // step_2 in their messages; only append the carried context when present.
+    const fullMessages: ChatMessage[] = step1 || step2
+      ? [...messages, { role: 'user', content: `step_1: ${step1}\nstep_2: ${step2}` }]
+      : [...messages];
+
+    // Phase 1: Tier1 buckets (canFire only).
+    let verdict: unknown = null;
+    let usedBucket: string | null = null;
+
+    for (const def of this.ladder.tier1) {
+      const key = `${def.provider}:${def.model}`;
+      // Provider key not configured: do not burn a path slot or pretend the
+      // bucket was attempted. Tier2 stays cleanly out until its key exists.
+      if (!this.adapters.has(key)) {
+        log.debug({ provider: def.provider, model: def.model }, 'tier1 bucket skipped: no adapter (key not configured)');
+        continue;
       }
+      path.push(`tier1/${key}`);
+
+      if (!this.registry.canFire(def.provider, def.model)) continue;
+
+      // Circuit-breaker: default-deny paid / zero-cost budget breach.
+      const evalRes = this.breaker.evaluate({
+        provider: def.provider,
+        model: def.model,
+        costTier: def.capability.costTier,
+        projectedCost: 0,
+      });
+      if (evalRes.verdict === 'PARK') {
+        log.debug({ provider: def.provider, model: def.model, reason: evalRes.reason }, 'bucket parked by circuit-breaker');
+        continue;
+      }
+
+      const result = await this.attemptBucket(def, key, 'tier1', fullMessages, slot, pipeline, url, traceId, agent);
+      if (result.verdict !== null) {
+        verdict = result.verdict;
+        usedBucket = result.bucket;
+        break;
+      }
+      // bucket failed (429/413/stitch-failure/exhausted) → try next tier1 bucket
     }
 
-    try {
-      // Build the full message set. Rule-pack callers already include step_1 +
-      // step_2 in their messages; only append the carried context when present.
-      const fullMessages: ChatMessage[] = step1 || step2
-        ? [...messages, { role: 'user', content: `step_1: ${step1}\nstep_2: ${step2}` }]
-        : [...messages];
-
-      // Phase 1: Tier1 buckets (canFire only).
-      let verdict: unknown = null;
-      let usedBucket: string | null = null;
-
-      for (const def of this.ladder.tier1) {
+    // Phase 2: Tier2 overflow — only when Tier1 produced no verdict.
+    // Tier2 bucket order is task-aware: reasoning-heavy pipelines prefer
+    // Nemotron, citation/JSON-heavy pipelines prefer Cohere.
+    if (verdict === null) {
+      for (const def of this.ladder.tier2For(pipeline)) {
         const key = `${def.provider}:${def.model}`;
-        // Provider key not configured: do not burn a path slot or pretend the
-        // bucket was attempted. Tier2 stays cleanly out until its key exists.
         if (!this.adapters.has(key)) {
-          log.debug({ provider: def.provider, model: def.model }, 'tier1 bucket skipped: no adapter (key not configured)');
+          log.debug({ provider: def.provider, model: def.model }, 'tier2 bucket skipped: no adapter (key not configured)');
           continue;
         }
-        path.push(`tier1/${key}`);
+        path.push(`tier2/${key}`);
 
         if (!this.registry.canFire(def.provider, def.model)) continue;
 
-        // Circuit-breaker: default-deny paid / zero-cost budget breach.
         const evalRes = this.breaker.evaluate({
           provider: def.provider,
           model: def.model,
@@ -239,73 +220,36 @@ export class LlmRouter {
           continue;
         }
 
-        const result = await this.attemptBucket(def, key, 'tier1', fullMessages, slot, pipeline, url, traceId, agent);
+        const result = await this.attemptBucket(def, key, 'tier2', fullMessages, slot, pipeline, url, traceId, agent);
         if (result.verdict !== null) {
           verdict = result.verdict;
           usedBucket = result.bucket;
           break;
         }
-        // bucket failed (429/413/stitch-failure/exhausted) → try next tier1 bucket
       }
-
-      // Phase 2: Tier2 overflow — only when Tier1 produced no verdict.
-      // Tier2 bucket order is task-aware: reasoning-heavy pipelines prefer
-      // Nemotron, citation/JSON-heavy pipelines prefer Cohere.
-      if (verdict === null) {
-        for (const def of this.ladder.tier2For(pipeline)) {
-          const key = `${def.provider}:${def.model}`;
-          if (!this.adapters.has(key)) {
-            log.debug({ provider: def.provider, model: def.model }, 'tier2 bucket skipped: no adapter (key not configured)');
-            continue;
-          }
-          path.push(`tier2/${key}`);
-
-          if (!this.registry.canFire(def.provider, def.model)) continue;
-
-          const evalRes = this.breaker.evaluate({
-            provider: def.provider,
-            model: def.model,
-            costTier: def.capability.costTier,
-            projectedCost: 0,
-          });
-          if (evalRes.verdict === 'PARK') {
-            log.debug({ provider: def.provider, model: def.model, reason: evalRes.reason }, 'bucket parked by circuit-breaker');
-            continue;
-          }
-
-          const result = await this.attemptBucket(def, key, 'tier2', fullMessages, slot, pipeline, url, traceId, agent);
-          if (result.verdict !== null) {
-            verdict = result.verdict;
-            usedBucket = result.bucket;
-            break;
-          }
-        }
-      }
-
-      // Total exhaustion — return UNVERIFIED with reason, never crash, never Cerebras.
-      if (verdict === null) {
-        this.emitMachine({
-          trace_id: traceId,
-          agent,
-          pipeline,
-          url,
-          tool: 'llm.exhausted',
-          status: 'error',
-          detail: 'all buckets exhausted (Tier1 + Tier2 unavailable)',
-          meta: { path },
-        });
-        return {
-          verdict: UNVERIFIED,
-          bucket: null,
-          path,
-          reason: 'all buckets exhausted (Tier1 + Tier2 unavailable)',
-        };
-      }
-
-      return { verdict, bucket: usedBucket!, path };
-    } finally {
-      if (jobId !== null) this.queue.complete(jobId);
     }
+
+    // Total exhaustion — return UNVERIFIED with reason, never crash, never Cerebras.
+    if (verdict === null) {
+      this.emitMachine({
+        trace_id: traceId,
+        agent,
+        pipeline,
+        url,
+        tool: 'llm.exhausted',
+        status: 'error',
+        detail: 'all buckets exhausted (Tier1 + Tier2 unavailable)',
+        meta: { path },
+      });
+      return {
+        verdict: UNVERIFIED,
+        bucket: null,
+        path,
+        reason: 'all buckets exhausted (Tier1 + Tier2 unavailable)',
+      };
+    }
+
+    return { verdict, bucket: usedBucket!, path };
   }
 
   /**
@@ -715,11 +659,6 @@ export class LlmRouter {
   /** Circuit-breaker parked buckets (for operator visibility). */
   getParkedBuckets(): string[] {
     return this.breaker.parkedKeys();
-  }
-
-  /** Priority-queue stats (shared-pool visibility). */
-  getQueueStats() {
-    return this.queue.stats();
   }
 }
 

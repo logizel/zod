@@ -20,7 +20,6 @@ import {
   AUDIT_JOBS,
   GC_JOBS,
   TRIAGE_JOBS,
-  computeBufferHoldMiB,
   runStubTick,
   runGatewayTick,
   type MetricsSink,
@@ -41,7 +40,6 @@ export {
   AUDIT_JOBS,
   GC_JOBS,
   TRIAGE_JOBS,
-  computeBufferHoldMiB,
   runStubTick,
   runGatewayTick,
 };
@@ -62,7 +60,7 @@ export interface RegistryHandle {
 }
 
 export interface RegisterOptions
-  extends Pick<TickOptions, 'pb' | 'hot' | 'cold' | 'fetch'> {
+  extends Pick<TickOptions, 'pb' | 'hot' | 'tombstones' | 'fetch'> {
   /** Metrics destination for start/done/skip tick records. */
   sink?: MetricsSink;
   /**
@@ -180,7 +178,7 @@ export function registerStubJobs(
         candidateSources: opts.candidateSources,
         pb: opts.pb,
         hot: opts.hot,
-        cold: opts.cold,
+        tombstones: opts.tombstones,
         fetch: opts.fetch,
       }),
       {
@@ -304,7 +302,7 @@ export function registerPollJobs(
         candidateSources: opts.candidateSources,
         pb: opts.pb,
         hot: opts.hot,
-        cold: opts.cold,
+        tombstones: opts.tombstones,
         fetch: opts.fetch,
       }),
       {

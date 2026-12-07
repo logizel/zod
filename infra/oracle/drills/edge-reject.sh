@@ -50,11 +50,13 @@ if [ "$LOCAL" -eq 1 ]; then
   grep -rq "'/api/stream'" "${SHELL_FILES[@]}" && grep -rq "'/api/boards'" "${SHELL_FILES[@]}" \
     || { echo "EDGE-REJECT FAIL: shell realtime endpoints are not fixed data-* attributes" >&2; exit 1; }
   checks=$((checks + 1))
-  # 2. App-layer defense-in-depth: the dashboard server rejects unauth stream
-  #    requests before the SSE hub (G-07-WR-01).
+  # 2. App-layer defense-in-depth: the dashboard server rejects unauth API/SSE
+  #    requests before dispatch (G-07-WR-01). The gate lives in auth.ts; the
+  #    401 response is wired in index.ts.
   DASH_SERVER="$REPO_DIR/apps/dashboard-server/src/index.ts"
-  grep -q 'authorizeStream' "$DASH_SERVER" && grep -q '401' "$DASH_SERVER" \
-    || { echo "EDGE-REJECT FAIL: dashboard server lacks the app-layer stream gate" >&2; exit 1; }
+  DASH_AUTH="$REPO_DIR/apps/dashboard-server/src/auth.ts"
+  grep -q 'authorizeApi' "$DASH_AUTH" && grep -q '401' "$DASH_SERVER" \
+    || { echo "EDGE-REJECT FAIL: dashboard server lacks the app-layer API gate" >&2; exit 1; }
   checks=$((checks + 1))
   # 3. Deny-by-default catch-all is the last ingress rule.
   tail -1 "$CONFIG" | grep -q 'http_status:404' \
@@ -76,7 +78,7 @@ if [ "$LOCAL" -eq 1 ]; then
 fi
 
 # --- live mode: credentials present, prove the behavior ---------------------
-: "${DASHBOARD_URL:?set DASHBOARD_URL to the Pages shell URL for live edge-reject}"
+: "${DASHBOARD_URL:?set DASHBOARD_URL to the dashboard URL for live edge-reject}"
 STREAM_URL="${DASHBOARD_STREAM_URL:-$DASHBOARD_URL/api/stream}"
 
 code_of() { curl -s -o /dev/null -w '%{http_code}' -m 15 "$1"; }

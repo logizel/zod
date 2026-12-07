@@ -55,7 +55,7 @@ function buildRouter(
   outcomes: Record<string, ChatOutcome>,
   stitches?: Record<string, unknown>,
 ): { router: LlmRouter; registry: BucketRegistry } {
-  const ladder = new LadderConfig({ includePaidOptIn: false });
+  const ladder = new LadderConfig();
   (ladder as any).tier1 = tier1;
   (ladder as any).tier2 = tier2;
   (ladder as any).all = [...tier1, ...tier2];
@@ -84,12 +84,12 @@ function buildRouter(
 }
 
 const GROQ = tier1def('groq', 'llama-3.1-8b-instant');
-const GITHUB = tier1def('github', 'gpt-4.1-mini');
+const OPENROUTER = tier1def('openrouter', 'nvidia/nemotron-3.5-lightning:free');
 const MISTRAL = tier2def('mistral', 'mistral-small-latest');
 const ZAI = tier2def('zai', 'glm-5.2');
 const NVIDIA = tier2def('nvidia', 'nemotron-3.5-lightning');
 
-const ALL_MODELS = [GROQ, GITHUB, MISTRAL, ZAI, NVIDIA];
+const ALL_MODELS = [GROQ, OPENROUTER, MISTRAL, ZAI, NVIDIA];
 
 function nextOf(model: LadderBucketDef): LadderBucketDef {
   return ALL_MODELS[(ALL_MODELS.indexOf(model) + 1) % ALL_MODELS.length];
@@ -120,11 +120,11 @@ describe('chaos: forced 429 baton-pass per model', () => {
 
   it('every Tier1 bucket 429 → Tier2 engaged → valid JSON from last-available bucket', async () => {
     const { router } = buildRouter(
-      [GROQ, GITHUB],
+      [GROQ, OPENROUTER],
       [MISTRAL],
       {
         'groq:llama-3.1-8b-instant': makeRateLimited(60),
-        'github:gpt-4.1-mini': makeRateLimited(60),
+        'openrouter:nvidia/nemotron-3.5-lightning:free': makeRateLimited(60),
         'mistral:mistral-small-latest': makeChatResult('{"verdict":"overflow","score":90}'),
       },
     );
@@ -135,7 +135,7 @@ describe('chaos: forced 429 baton-pass per model', () => {
     expect(result.bucket).toBe('tier2/mistral:mistral-small-latest');
     expect(result.path).toEqual([
       'tier1/groq:llama-3.1-8b-instant',
-      'tier1/github:gpt-4.1-mini',
+      'tier1/openrouter:nvidia/nemotron-3.5-lightning:free',
       'tier2/mistral:mistral-small-latest',
     ]);
   });
@@ -143,7 +143,7 @@ describe('chaos: forced 429 baton-pass per model', () => {
   it('all Tier1 + Tier2 429 → UNVERIFIED + reason, no crash, no Cerebras', async () => {
     const outcomes: Record<string, ChatOutcome> = {};
     for (const m of ALL_MODELS) outcomes[`${m.provider}:${m.model}`] = makeRateLimited(60);
-    const { router } = buildRouter([GROQ, GITHUB], [MISTRAL, ZAI, NVIDIA], outcomes);
+    const { router } = buildRouter([GROQ, OPENROUTER], [MISTRAL, ZAI, NVIDIA], outcomes);
 
     const result = await router.complete(OPTIONS);
 

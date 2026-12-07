@@ -11,7 +11,6 @@ import {
 } from './router.js';
 import type { ChatOutcome, ChatResult, ChatMessage } from './adapters/groq.js';
 import { LadderConfig, DEFAULT_LADDER, type LadderBucketDef } from './ladder.js';
-import { PriorityQueue, type Priority } from './priority.js';
 import { SpendCircuitBreaker } from './circuit-breaker.js';
 import { BucketRegistry } from './bucket.js';
 import { env } from '@zod/config';
@@ -64,7 +63,7 @@ function buildRouterWithLadder(
   outcomes: Record<string, ChatOutcome>,
   stitches?: Record<string, unknown>,
 ): { router: LlmRouter; telemetry: TelemetrySink & { writes: unknown[] }; registry: BucketRegistry } {
-  const ladder = new LadderConfig({ includePaidOptIn: false });
+  const ladder = new LadderConfig();
   // Override the static tables for deterministic tests.
   (ladder as any).tier1 = tier1;
   (ladder as any).tier2 = tier2;
@@ -117,12 +116,11 @@ describe('LlmRouter.complete', () => {
     expect(ladder.some((p) => p.includes('cerebras'))).toBe(false);
   });
 
-  it('default ladder uses the best Groq free model and excludes retired providers', () => {
+  it('default ladder uses the best Groq free model and excludes retired model IDs', () => {
     const groqModels = DEFAULT_LADDER.tier1
       .filter((d) => d.provider === 'groq')
       .map((d) => d.model);
     expect(groqModels).toEqual(['openai/gpt-oss-120b']);
-    expect(DEFAULT_LADDER.all.some((d) => d.provider === 'github')).toBe(false);
     expect(
       DEFAULT_LADDER.all.some((d) =>
         /llama-3\.1-8b-instant|llama-3\.3-70b-versatile|llama-4-scout/.test(d.model),
@@ -130,22 +128,10 @@ describe('LlmRouter.complete', () => {
     ).toBe(false);
   });
 
-  it('default ladder Tier1 has one free Groq model, plus SambaNova only on paid opt-in', () => {
-    // Without explicit paid opt-in, only the free Groq bucket is active.
-    const tier1NoKey = DEFAULT_LADDER.tier1;
-    expect(tier1NoKey).toHaveLength(1);
-    expect(tier1NoKey.filter((d) => d.provider === 'groq')).toHaveLength(1);
-    expect(tier1NoKey.some((d) => d.provider === 'sambanova')).toBe(false);
-
-    // With operator opt-in, SambaNova joins Tier1.
-    const tier1WithKey = new LadderConfig({ includePaidOptIn: true }).tier1;
-    expect(tier1WithKey).toHaveLength(2);
-    expect(tier1WithKey.filter((d) => d.provider === 'groq')).toHaveLength(1);
-    expect(tier1WithKey.filter((d) => d.provider === 'sambanova')).toHaveLength(1);
-
-    // Cerebras absent in both.
+  it('default ladder Tier1 is exactly one free Groq model', () => {
+    expect(DEFAULT_LADDER.tier1).toHaveLength(1);
+    expect(DEFAULT_LADDER.tier1[0]?.provider).toBe('groq');
     expect(DEFAULT_LADDER.all.some((d) => d.provider === 'cerebras')).toBe(false);
-    expect(new LadderConfig({ includePaidOptIn: true }).all.some((d) => d.provider === 'cerebras')).toBe(false);
   });
 
   it('default ladder Tier2 excludes Cerebras', () => {
@@ -174,20 +160,20 @@ describe('LlmRouter.complete', () => {
     const { router, telemetry } = buildRouterWithLadder(
       [
         { provider: 'groq', model: 'llama-3.1-8b-instant', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
-        { provider: 'github', model: 'gpt-4.1-mini', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
+        { provider: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
       ],
       [],
       {
         'groq:llama-3.1-8b-instant': makeRateLimited(60),
-        'github:gpt-4.1-mini': makeChatResult('{"verdict":"approved","score":88}'),
+        'openrouter:nvidia/nemotron-3.5-lightning:free': makeChatResult('{"verdict":"approved","score":88}'),
       },
     );
 
     const result = await router.complete(OPTIONS);
 
     expect(result.verdict).toEqual({ verdict: 'approved', score: 88 });
-    expect(result.bucket).toBe('tier1/github:gpt-4.1-mini');
-    expect(result.path).toEqual(['tier1/groq:llama-3.1-8b-instant', 'tier1/github:gpt-4.1-mini']);
+    expect(result.bucket).toBe('tier1/openrouter:nvidia/nemotron-3.5-lightning:free');
+    expect(result.path).toEqual(['tier1/groq:llama-3.1-8b-instant', 'tier1/openrouter:nvidia/nemotron-3.5-lightning:free']);
 
     const statuses = telemetry.writes.map((w) => (w as { status: string }).status);
     expect(statuses).toContain('cooldown');
@@ -279,19 +265,19 @@ describe('LlmRouter.complete', () => {
     const { router } = buildRouterWithLadder(
       [
         { provider: 'groq', model: 'llama-3.1-8b-instant', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
-        { provider: 'github', model: 'gpt-4.1-mini', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
+        { provider: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } },
       ],
       [],
       {
         'groq:llama-3.1-8b-instant': makeLengthViolation(),
-        'github:gpt-4.1-mini': makeChatResult('{"verdict":"ok","score":77}'),
+        'openrouter:nvidia/nemotron-3.5-lightning:free': makeChatResult('{"verdict":"ok","score":77}'),
       },
     );
 
     const result = await router.complete(OPTIONS);
 
     expect(result.verdict).toEqual({ verdict: 'ok', score: 77 });
-    expect(result.bucket).toBe('tier1/github:gpt-4.1-mini');
+    expect(result.bucket).toBe('tier1/openrouter:nvidia/nemotron-3.5-lightning:free');
   });
 
   it('step1 and step2 are passed to the adapter (zero re-scrape)', async () => {
@@ -310,25 +296,25 @@ describe('LlmRouter.complete', () => {
     expect(joined).not.toContain(OPTIONS.url);
   });
 
-  it('circuit-breaker default-denies paid-opt-in SambaNova without opt-in', async () => {
-    // Default ladder excludes SambaNova (no key) → verify breaker denies paid tier.
+  it('circuit-breaker default-denies paid traffic without opt-in', async () => {
+    // No paid provider is in the ladder; verify the breaker would deny one anyway.
     const breaker = new SpendCircuitBreaker({ paidOptIn: false });
     const evalRes = breaker.evaluate({
-      provider: 'sambanova',
-      model: 'Meta-Llama-3.3-70B-Instruct',
+      provider: 'paid-provider',
+      model: 'paid-model',
       costTier: 'paid-opt-in',
       projectedCost: 0,
     });
     expect(evalRes.verdict).toBe('PARK');
     expect(evalRes.reason).toContain('opt-in');
-    expect(breaker.isParked('sambanova', 'Meta-Llama-3.3-70B-Instruct')).toBe(true);
+    expect(breaker.isParked('paid-provider', 'paid-model')).toBe(true);
   });
 
-  it('circuit-breaker allows paid-opt-in SambaNova with operator opt-in', () => {
+  it('circuit-breaker allows explicitly opted-in paid traffic', () => {
     const breaker = new SpendCircuitBreaker({ paidOptIn: true });
     const evalRes = breaker.evaluate({
-      provider: 'sambanova',
-      model: 'Meta-Llama-3.3-70B-Instruct',
+      provider: 'paid-provider',
+      model: 'paid-model',
       costTier: 'paid-opt-in',
       projectedCost: 0,
     });
@@ -359,55 +345,6 @@ describe('LlmRouter.complete', () => {
     // Force the parked-until to the past → auto-resume on next isParked/evaluate.
     (breaker as any).parked.set('groq:llama-3.1-8b-instant', Date.now() - 1000);
     expect(breaker.isParked('groq', 'llama-3.1-8b-instant')).toBe(false);
-  });
-
-  it('priority queue: Curator dequeued before Scout when both pending', () => {
-    const queue = new PriorityQueue<{ id: string }>();
-    const scoutId = queue.enqueue({ id: 'scout' }, 3);
-    const curatorId = queue.enqueue({ id: 'curator' }, 1);
-    expect(scoutId).toBeTruthy();
-    expect(curatorId).toBeTruthy();
-
-    const first = queue.dequeue();
-    expect(first).toBeTruthy();
-    expect(first!.payload.id).toBe('curator');
-    const second = queue.dequeue();
-    expect(second).toBeTruthy();
-    expect(second!.payload.id).toBe('scout');
-  });
-
-  it('priority queue: per-lane + global in-flight caps enforced', () => {
-    const queue = new PriorityQueue<{ id: string }>({ perLaneCaps: { 1: 1, 2: 1, 3: 1 }, globalCap: 2 });
-    expect(queue.enqueue({ id: 'a' }, 1)).toBeTruthy(); // lane 1 now at cap
-    expect(queue.enqueue({ id: 'c' }, 1)).toBeNull(); // lane 1 full → rejected
-    expect(queue.enqueue({ id: 'b' }, 2)).toBeTruthy(); // lane 2 admitted
-    const first = queue.dequeue();
-    expect(first).toBeTruthy();
-    expect(first!.payload.id).toBe('a'); // Curator first
-    expect(queue.globalInFlight()).toBe(1);
-    const second = queue.dequeue();
-    expect(second).toBeTruthy();
-    expect(second!.payload.id).toBe('b');
-    expect(queue.globalInFlight()).toBe(2); // at global cap
-    expect(queue.dequeue()).toBeNull(); // global full
-    queue.complete(first!.id);
-    expect(queue.dequeue()).toBeNull(); // no pending left
-  });
-
-  it('router integrates priority queue: POOL_SATURATED when global cap full', async () => {
-    const queue = new PriorityQueue({ perLaneCaps: { 1: 10, 2: 10, 3: 10 }, globalCap: 0 });
-    const ladder = new LadderConfig({ includePaidOptIn: false });
-    (ladder as any).tier1 = [{ provider: 'groq', model: 'llama-3.1-8b-instant', tier: 'tier1', capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' } }];
-    (ladder as any).tier2 = [];
-    (ladder as any).all = (ladder as any).tier1;    const telemetry = makeTelemetrySink();
-    const router = new LlmRouter(telemetry, { ladder, queue });
-    const internals = router as unknown as RouterInternals;
-    internals.adapters.set('groq:llama-3.1-8b-instant', makeMockAdapter(makeChatResult('{"verdict":"ok"}')) as never);
-
-    const result = await router.complete({ ...OPTIONS, priority: 3 });
-
-    expect(result.verdict).toBe('POOL_SATURATED');
-    expect(result.reason).toContain('in-flight cap');
   });
 
   it('full-ladder fallback matrix: every Tier1 unavailable → Tier2 engaged → valid JSON verdict', async () => {
@@ -485,7 +422,7 @@ describe('LlmRouter.complete', () => {
   });
 });
 
-describe('LlmRouter inline audit admission + task-aware Tier2', () => {
+describe('LlmRouter verdict parsing + task-aware Tier2', () => {
   const tier1: LadderBucketDef[] = [
     {
       provider: 'groq',
@@ -494,22 +431,6 @@ describe('LlmRouter inline audit admission + task-aware Tier2', () => {
       capability: { supportsJSON: true, maxOutputTokens: 4096, costTier: 'zero' },
     },
   ];
-
-  it('>8 sequential priority-2 audits never saturate the Auditor lane', async () => {
-    const { router } = buildRouterWithLadder(tier1, [], {
-      'groq:test-audit-model': makeChatResult('{"verdict":"ok"}'),
-    });
-
-    for (let i = 0; i < 12; i += 1) {
-      const result = await router.complete({ ...OPTIONS, priority: 2 });
-      // The 9th+ call used to return POOL_SATURATED because complete()
-      // enqueued but never dequeued, leaking pending lane slots.
-      expect(result.verdict).toEqual({ verdict: 'ok' });
-    }
-
-    expect(router.getQueueStats().perLane.Auditor.inFlight).toBe(0);
-    expect(router.getQueueStats().perLane.Auditor.pending).toBe(0);
-  });
 
   it('parses fenced/prose-wrapped verdicts without stitching', async () => {
     const { router } = buildRouterWithLadder(tier1, [], {

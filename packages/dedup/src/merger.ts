@@ -6,7 +6,7 @@
 // Below the bar → possible_dupe flag only, never a merge.
 //
 // The MergeStore port is structural — this module imports nothing from
-// db-hot/db-cold. createMergeStore wires PB/cold at the scheduler layer.
+// db-hot. createMergeStore wires PocketBase at the caller layer.
 
 import { stringSimilarity as similarity } from 'string-similarity-js';
 import { hashUrl, normalizeUrl } from './fingerprint.js';
@@ -49,8 +49,29 @@ export interface MergeStoreBacking {
   findCandidates?: MergeStore['findCandidates'];
   appendLinks?: MergeStore['appendLinks'];
   tombstoneMerged?: MergeStore['tombstoneMerged'];
-  pb?: { collection(name: string): { getList?(page: number, perPage: number, opts?: unknown): Promise<{ items: any[]; totalItems: number }>; update?(id: string, data: any): Promise<any> } };
-  cold?: { create(data: any): Promise<any> };
+  pb?: {
+    collection(name: string): {
+      getList?(page: number, perPage: number, opts?: unknown): Promise<{ items: any[]; totalItems: number }>;
+      update?(id: string, data: any): Promise<any>;
+      create?(data: Record<string, unknown>): Promise<any>;
+      getFirstListItem?(filter: string, options?: unknown): Promise<any>;
+    };
+  };
+}
+
+function statusOf(err: unknown): number | undefined {
+  const e = err as {
+    status?: number;
+    response?: { code?: number; status?: number };
+  } | null;
+  return e?.status ?? e?.response?.code ?? e?.response?.status;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  if (statusOf(err) !== 400) return false;
+  const e = err as { response?: unknown; message?: string } | null;
+  const text = JSON.stringify(e?.response ?? e?.message ?? '');
+  return /unique|already exists/i.test(text);
 }
 
 export type MergeResult =
@@ -179,7 +200,7 @@ export async function attemptMerge(
 }
 
 export function createMergeStore(backing: MergeStoreBacking): MergeStore {
-  const { pb, cold } = backing;
+  const { pb } = backing;
 
   return {
     findCandidates: backing.findCandidates ?? (async (opts) => {
@@ -210,15 +231,35 @@ export function createMergeStore(backing: MergeStoreBacking): MergeStore {
         await coll.update?.(_masterId, { registration_links: _links });
       }
     }),
-    tombstoneMerged: backing.tombstoneMerged ?? (async (_urlHash: string, _terminalStatus: 'merged', _source: 'merger') => {
-      if (cold?.create) {
-        await cold.create({
-          url_hash: _urlHash,
-          fingerprint: _urlHash,
-          terminal_status: _terminalStatus,
-          source: _source,
+    tombstoneMerged: backing.tombstoneMerged ?? (async (urlHash: string, terminalStatus: 'merged', source: 'merger') => {
+      if (!pb?.collection) return;
+      const coll = pb.collection('tombstone_ledger');
+      const escaped = urlHash.replace(/'/g, "''");
+
+      // Idempotent: an existing tombstone is a no-op (the URL was already
+      // decided). A filtered read is one point lookup; the unique index is
+      // still the final arbiter if two writers race.
+      if (typeof coll.getFirstListItem === 'function') {
+        try {
+          await coll.getFirstListItem(`url_hash = '${escaped}'`);
+          return;
+        } catch (err) {
+          if (statusOf(err) !== 404) {
+            // Fall through: create's unique index arbitrates.
+          }
+        }
+      }
+
+      try {
+        await coll.create?.({
+          url_hash: urlHash,
+          fingerprint: urlHash,
+          terminal_status: terminalStatus,
+          source,
           decided_at: new Date().toISOString(),
         });
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
       }
     }),
   };

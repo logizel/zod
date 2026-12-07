@@ -73,70 +73,14 @@ describe('loadTasteRules', () => {
     const rules = await loadTasteRules(pb as any);
     expect(rules).toEqual([]);
   });
+
+  it('degrades to no rules when the PocketBase read throws', async () => {
+    const { pb } = makePb({ getListOverride: async () => { throw new Error('pb down'); } });
+    await expect(loadTasteRules(pb as any)).resolves.toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------
-// loadTasteRules — cold-first with PocketBase fallback
-// ---------------------------------------------------------------------------
-
-describe('loadTasteRules cold-first', () => {
-  function makeCold(rules: any[]) {
-    return {
-      execute: vi.fn().mockResolvedValue({ rows: rules }),
-    };
-  }
-
-  it('reads cold Turso first when rules exist', async () => {
-    const cold = makeCold([
-      { id: 'c-1', kind: 'BLOCK', rule: 'crypto', weight: 1.0, source: 'cold' },
-    ]);
-    const { pb } = makePb({ tasteRulesItems: [{ kind: 'BLOCK', rule: 'pb-rule', weight: 1.0, source: 'pb' }] });
-
-    const rules = await loadTasteRules(pb as any, { cold: cold as any });
-
-    expect(rules).toHaveLength(1);
-    expect(rules[0].rule).toBe('crypto');
-    expect(rules[0].source).toBe('cold');
-    // PB should not be consulted when cold returns rules.
-    expect(pb.collection).not.toHaveBeenCalledWith('taste_rules');
-  });
-
-  it('falls back to PocketBase when cold returns empty', async () => {
-    const cold = makeCold([]);
-    const { pb } = makePb({
-      tasteRulesItems: [{ kind: 'BOOST', rule: 'pb-boost', weight: 2.0, source: 'pb' }],
-    });
-
-    const rules = await loadTasteRules(pb as any, { cold: cold as any });
-
-    expect(rules).toHaveLength(1);
-    expect(rules[0].rule).toBe('pb-boost');
-    expect(pb.collection('taste_rules').getList).toHaveBeenCalledWith(1, 200, { sort: '-created' });
-  });
-
-  it('returns empty when cold throws and pbFallback is disabled', async () => {
-    const cold = makeCold([]);
-    cold.execute.mockRejectedValueOnce(new Error('cold down'));
-    const { pb } = makePb({ tasteRulesItems: [] });
-
-    const rules = await loadTasteRules(pb as any, { cold: cold as any, pbFallback: false });
-
-    expect(rules).toEqual([]);
-  });
-
-  it('falls back to PocketBase when cold throws', async () => {
-    const cold = makeCold([]);
-    cold.execute.mockRejectedValueOnce(new Error('cold down'));
-    const { pb } = makePb({
-      tasteRulesItems: [{ kind: 'BLOCK', rule: 'pb-block', weight: 1.0, source: 'pb' }],
-    });
-
-    const rules = await loadTasteRules(pb as any, { cold: cold as any });
-
-    expect(rules).toHaveLength(1);
-    expect(rules[0].rule).toBe('pb-block');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // checkBlockRules

@@ -4,7 +4,6 @@ import { REDACT_CENSOR, REDACT_PATHS, createLogger } from './index.js';
 
 const SECRETS = {
   PB_SERVICE_PASSWORD: 'super-secret-pw',
-  TURSO_AUTH_TOKEN: 'turso-token-value',
   password: 'pw123',
   token: 'tok456',
   secret: 'shh789',

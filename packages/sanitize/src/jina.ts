@@ -16,6 +16,8 @@ export async function fetchViaJina(url: string): Promise<string> {
     Accept: 'text/plain',
     'X-Timeout': '25',
     'X-Retain-Links': 'all',
+    // Server-side browser rendering: keeps Playwright off the ARM box for JS pages.
+    'X-Engine': 'browser',
     'X-Retain-Images': 'none',
     'X-Remove-Selector': 'nav, footer, .sidebar, #ads',
   };

@@ -10,8 +10,8 @@
   "include": ["src"],
   "references": [
     { "path": "../config" },
-    { "path": "../db-cold" },
     { "path": "../db-hot" },
+    { "path": "../net-guard" },
     { "path": "../dedup" },
     { "path": "../logger" },
     { "path": "../sanitize" }

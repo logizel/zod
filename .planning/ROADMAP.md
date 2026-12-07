@@ -29,8 +29,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on**: Nothing (first phase)
 **Requirements**: MEM-01, MEM-02, MEM-03, OPS-01
 **Success Criteria** (what must be TRUE):
-  1. Operator runs one documented rebuild command and gets a working VM with PocketBase and Turso schemas back
-  2. Opportunities and telemetry records written locally also survive a simulated VM wipe via the off-server cold ledger
+  1. Operator runs one documented rebuild command and gets a working VM with the PocketBase schema back
+  2. Opportunities, telemetry, and tombstones survive a simulated VM wipe via the nightly PocketBase backup
   3. No inbound firewall port is open, yet the operator reaches the locked dashboard shell through Zero Trust
   4. Scheduler polls run without overlapping executions and every secret lives in env, never in git history
 
@@ -41,7 +41,7 @@ Plans:
 - [x] 01-01-PLAN.md — Tracer boot slice: monorepo scaffold, env gate, redacting logger, hygiene
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [x] 01-02-PLAN.md — Memory contract: hot schemas plus cold ledger plus fingerprint precheck
+- [x] 01-02-PLAN.md — Memory contract: PocketBase schemas plus fingerprint precheck
 - [x] 01-03-PLAN.md — Scheduler plus reclaim defense: guarded stub jobs, overlap proof, buffer plus watchdog
 
 **Wave 3** *(blocked on Wave 2 completion)*

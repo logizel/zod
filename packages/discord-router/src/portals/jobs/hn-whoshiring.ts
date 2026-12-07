@@ -11,7 +11,7 @@
  */
 
 import { PollCandidate } from '../ctftime.js';
-import { validateUrl } from '@zod/sanitize/fetch';
+import { validateUrl } from '@zod/net-guard';
 import { readStateFile, writeWatermark, type BoardsState } from './boards.js';
 
 const ALGOLIA_SEARCH_URL = 'https://hn.algolia.com/api/v1/search_by_date';

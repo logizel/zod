@@ -39,7 +39,7 @@ d2('prefilter', () => {
     if (r.verdict === 'reject') e2(r.reason).toBe('spam');
   });
   i2('valid pass', () => {
-    const r = prefilter({ title: 'Example Hackathon 2026', snippet: 'Join us on 15 Nov 2026' });
+    const r = prefilter({ title: 'Example Hackathon 2026', snippet: 'Join us on 15 Nov 2099' });
     e2(r.verdict).toBe('pass');
   });
 });

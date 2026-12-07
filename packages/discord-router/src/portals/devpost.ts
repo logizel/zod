@@ -1,24 +1,18 @@
 import { PollCandidate } from './ctftime.js';
-import { fetchViaBrowser } from '@zod/browser';
-import { load } from 'cheerio';
+import { scrapeListing, type ListingSource } from './listing.js';
+
+const SOURCE: ListingSource = {
+  url: 'https://devpost.com/hackathons',
+  baseUrl: 'https://devpost.com',
+  card: '.hackathon, .challenge-card, article.hackathon',
+  title: 'h3, h2, .title, .challenge-title',
+  snippet: '.description, .snippet, p',
+};
 
 /**
- * Devpost portal adapter (scrape mode — headless browser via fetchViaBrowser).
+ * Devpost portal adapter (scrape mode).
  * Emits title+snippet from the listing page (D-03: zero full fetch before Scout pass).
  */
 export async function list(opts?: { since?: Date }): Promise<PollCandidate[]> {
-  const html = await fetchViaBrowser('https://devpost.com/hackathons');
-  const $ = load(html);
-  const candidates: PollCandidate[] = [];
-
-  $('.hackathon, .challenge-card, article.hackathon').each((_, el) => {
-    const $el = $(el);
-    const title = $el.find('h3, h2, .title, .challenge-title').first().text().trim();
-    const snippet = $el.find('.description, .snippet, p').first().text().trim();
-    const url = $el.find('a').first().attr('href') || '';
-    if (!title || !url) return;
-    candidates.push({ url: new URL(url, 'https://devpost.com').href, title, snippet });
-  });
-
-  return candidates;
+  return scrapeListing(SOURCE);
 }
