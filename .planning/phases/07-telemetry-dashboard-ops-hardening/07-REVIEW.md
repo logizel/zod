@@ -25,9 +25,9 @@ files_reviewed_list:
   - packages/db-hot/src/telemetry.ts
   - packages/db-hot/src/telemetry.test.ts
   - packages/config/src/env.ts
-  - infra/oracle/drills/kill-cloudflared.sh
-  - infra/oracle/drills/gc-verify.sh
-  - infra/oracle/drills/tunnel-restart-recovery.sh
+  - infra/host/drills/kill-cloudflared.sh
+  - infra/host/drills/gc-verify.sh
+  - infra/host/drills/tunnel-restart-recovery.sh
 findings:
   critical: 4
   warning: 7

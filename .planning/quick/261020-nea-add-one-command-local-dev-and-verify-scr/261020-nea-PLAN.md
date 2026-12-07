@@ -37,7 +37,7 @@ must_haves:
     - scripts/dev-local.mjs spawns scripts/dev-dashboard-proxy.mjs and injects the same resolved ACCESS_OWNER_EMAIL into the dashboard server and the proxy so authorizeStream accepts proxied SSE requests.
     - scripts/dev-local.mjs waits on /api/health, /api/boards, and / before printing READY, so the URL is usable the moment it appears.
     - scripts/dev-dashboard-proxy.mjs re-reads apps/dashboard/index.html per request and pipes SSE responses instead of buffering them.
-    - scripts/verify-local.mjs discovers drills from infra/oracle/drills/*.sh, excluding browser-soak.sh unless --soak is passed.
+    - scripts/verify-local.mjs discovers drills from infra/host/drills/*.sh, excluding browser-soak.sh unless --soak is passed.
     - package.json wires `dev`, `dev:local`, and `verify:local` to the three Node ESM scripts.
 ---
 
@@ -63,8 +63,8 @@ Executor scope guard: do NOT fix or invoke the pre-existing broken root `pnpm bu
 @apps/dashboard-server/src/index.ts
 @apps/dashboard/index.html
 @packages/db-hot/scripts/bootstrap-pb.ts
-@infra/oracle/drills/edge-reject.sh
-@infra/oracle/rebuild.sh
+@infra/host/drills/edge-reject.sh
+@infra/host/rebuild.sh
 </context>
 
 <tasks>
@@ -108,9 +108,9 @@ Then create scripts/dev-local.mjs with this behavior:
 2. `pnpm test`.
 3. `pnpm --filter @zod/dashboard-server test`.
 4. `pnpm --filter @zod/db-hot typecheck:scripts`.
-5. Every `infra/oracle/drills/*.sh` file except `browser-soak.sh`, sorted by filename, invoked as `bash <absolute-path> --local`.
-6. `bash infra/oracle/rebuild.sh --dry-run`.
-7. Only when `--soak` is passed, append `bash infra/oracle/drills/browser-soak.sh --local` (the documented 5-minute local soak).
+5. Every `infra/host/drills/*.sh` file except `browser-soak.sh`, sorted by filename, invoked as `bash <absolute-path> --local`.
+6. `bash infra/host/rebuild.sh --dry-run`.
+7. Only when `--soak` is passed, append `bash infra/host/drills/browser-soak.sh --local` (the documented 5-minute local soak).
 Use spawnSync with cwd ROOT, stdio inherit, and no shell. Treat a spawn error (including ENOENT) as a failed step with its message. Record each step's label, pass/fail, and duration; after the last step print a summary block listing every step as PASS or FAIL with seconds, plus `N passed, M failed`. Exit 1 when any step failed, 0 otherwise. Support `--help` (usage plus the step list) and reject unknown flags.
 
 Edit the root package.json scripts block to add exactly: `"dev": "node scripts/dev-local.mjs"`, `"dev:local": "node scripts/dev-local.mjs"`, and `"verify:local": "node scripts/verify-local.mjs"`. Keep every existing script (`build`, `test`, `dev:scheduler`, `start:scheduler`) unchanged and add no dependencies.

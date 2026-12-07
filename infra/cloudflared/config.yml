@@ -1,12 +1,12 @@
 # Cloudflare Tunnel ingress (D-17/D-18/D-19; T-1-10/T-1-11/T-1-12).
 #
-# The tunnel is the ONLY ingress: the Oracle firewall keeps zero inbound
+# The tunnel is the ONLY ingress: the host firewall keeps zero inbound
 # ports and the hot database stays loopback-only on the VM, so it never
 # appears in this route table. The dashboard hostname below points at the
 # dashboard-server on localhost:3000, which serves both the static UI and
 # the SSE/API endpoints from the same origin.
 #
-# Provisioning fills in the real values (see infra/oracle/runbook.md Day-0):
+# Provisioning fills in the real values (see infra/host/runbook.md Day-0):
 #   tunnel:           the UUID from `cloudflared tunnel create`
 #   credentials-file: the JSON written beside this file (owner-only 0600,
 #                     outside the repo; the token itself lives in env only)

@@ -16,7 +16,7 @@ New capabilities (e.g., adding Cerebras routing, new LLM providers beyond the lo
 ## Implementation Decisions
 
 ### Bucket state persistence & restart survival
-- **D-01:** Per-bucket state (READY / 60s-COOLDOWN / DAILY-CAP) lives in `agent_telemetry` via PocketBase, streamed to the dashboard over SSE (MEM-02). — **Reversibility:** costly — undo requires re-writing gateway telemetry persistence and the dashboard SSE consumer. Rationale: satisfies success criterion #4 (operator sees per-bucket state from gateway telemetry) and survives Oracle ARM idle reclaim/restart; in-memory was rejected because it loses state on restart and fails the visibility requirement.
+- **D-01:** Per-bucket state (READY / 60s-COOLDOWN / DAILY-CAP) lives in `agent_telemetry` via PocketBase, streamed to the dashboard over SSE (MEM-02). — **Reversibility:** costly — undo requires re-writing gateway telemetry persistence and the dashboard SSE consumer. Rationale: satisfies success criterion #4 (operator sees per-bucket state from gateway telemetry) and survives provider restarts; in-memory was rejected because it loses state on restart and fails the visibility requirement.
 
 ### 429/413 detection mechanism
 - **D-02:** Gateway detects 429/413 via vendor SDK error types (e.g., groq-sdk `RateLimitError` + `Retry-After` header), one code path per vendor adapter. — **Reversibility:** costly — undo re-writes detection logic in every adapter across the 2D ladder. Rationale: precise detection (fewer false cooldowns), respects `Retry-After` for an accurate 60s cool-down, satisfies SWM-04 exactly with zero re-scraping. Generic HTTP status inspection was rejected as less precise — risks false/missed triggers and no `Retry-After` parsing.
@@ -54,7 +54,7 @@ None — no todos matched Phase 3 in `cross_reference_todos`.
 - `packages/scheduler/src/registry.ts` — single cron registry owning all `schedule()` calls; `noOverlap` + `maxRandomDelay` jitter + boot guards (kelektiv/node-cron@^4 only)
 
 ### Runtime/stack
-- AGENTS.md (project root) — Technology Stack and Constraints sections (zero-cost, Oracle ARM, 2.5GB cache buffer, 2–3 tabs, poll cadences)
+- AGENTS.md (project root) — Technology Stack and Constraints sections (zero-cost, project VM, 2.5GB cache buffer, 2–3 tabs, poll cadences)
 
 </canonical_refs>
 

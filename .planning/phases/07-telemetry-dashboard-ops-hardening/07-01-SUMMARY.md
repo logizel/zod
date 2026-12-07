@@ -104,7 +104,7 @@ coverage:
     requirement: DSH-01
     verification:
       - kind: manual_procedural
-        ref: infra/oracle/drills/edge-reject.sh --local (5/5 preconditions)
+        ref: infra/host/drills/edge-reject.sh --local (5/5 preconditions)
         status: pass
     human_judgment: false
 

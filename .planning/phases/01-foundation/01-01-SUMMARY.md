@@ -210,7 +210,7 @@ Each task was committed atomically:
 
 ## User Setup Required
 
-None - no external service configuration required. (Day-0 owner prerequisites — Oracle VM, Turso/Cloudflare accounts — belong to plans 01-02..01-04, not this slice.)
+None - no external service configuration required. (Day-0 owner prerequisites — host VM, Turso/Cloudflare accounts — belong to plans 01-02..01-04, not this slice.)
 
 ## Next Phase Readiness
 

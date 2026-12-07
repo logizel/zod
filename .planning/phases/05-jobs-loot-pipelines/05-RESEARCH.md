@@ -32,7 +32,7 @@
 
 ### Loot pipeline (LOT-01..04)
 
-- **D-12:** Divert + curated vendor watchlist — path 1 diverts perk-carrying events that fail the ₹1L rule; path 2 polls a small curated watchlist of vendor program pages (CNCF/LF, AWS, Azure, GitHub Education, Oracle, and similar) at low cadence (e.g., 4–6h, not binding) for credit/voucher alerts, plus swag-drop detection from existing event/loot candidates. — **Reversibility:** reversible — source list + cadence are config/registry entries.
+- **D-12:** Divert + curated vendor watchlist — path 1 diverts perk-carrying events that fail the ₹1L rule; path 2 polls a small curated watchlist of vendor program pages (CNCF/LF, AWS, Azure, GitHub Education, and similar) at low cadence (e.g., 4–6h, not binding) for credit/voucher alerts, plus swag-drop detection from existing event/loot candidates. — **Reversibility:** reversible — source list + cadence are config/registry entries.
 - **D-13:** Loot verification depth = deterministic prefilter + auditor FAQ read — keyword layer flags credit-card-required language, shipping-region terms, and expiry signals from the listing; then the auditor reads the official rules/FAQ page (within the existing 2-hop Link-Hopper cap) and produces: shipping evidence (India/global vs US/EU-only hard reject per LOT-04), card-required flag (LOT-02), and exact claim steps extracted with a cited quote (LOT-03). — **Reversibility:** reversible — contained in the loot audit path + prompt contract.
 
 ### Data contract (jobs + loot fields)
@@ -68,7 +68,7 @@ None — discussion stayed within phase scope. The broad-community loot feed opt
 | JOB-05 | Other verified SWE roles route to #💼-jobs-general-swe with eligibility + direct apply link | Default job bucket when JOB-04 stack set absent; eligibility from D-14 fields; apply link from ATS `absolute_url`/`applyUrl` |
 | LOT-01 | Online events failing the ₹1L cash rule are checked for free-perk diversion to #🎁-free-swag-and-credits before REJECTED | `passesPrizeGate` fail path is the divert trigger; loot eligibility predicate mirrors prize-gate structure; divert happens at audit verdict, not at gate |
 | LOT-02 | Cloud/AI credit alerts flag credit-card requirement for verification | Deterministic keyword prefilter + auditor verdict field `card_required` (D-14) |
-| LOT-03 | Certification voucher alerts cover 100%-free exams (CNCF/LF, AWS, Azure, GitHub, Oracle) with exact claim steps | Curated vendor watchlist adapters + auditor FAQ read (2-hop cap) extracting claim steps with cited quote |
+| LOT-03 | Certification voucher alerts cover 100%-free exams (CNCF/LF, AWS, Azure, GitHub) with exact claim steps | Curated vendor watchlist adapters + auditor FAQ read (2-hop cap) extracting claim steps with cited quote |
 | LOT-04 | Physical swag alerts verify global-or-India shipping from official rules/FAQ and reject US/EU-only drops | Auditor shipping-evidence field (`shipping_verified`); US/EU-only hard reject; claim forms/FAQs hide the region — the FAQ read is mandatory |
 
 </phase_requirements>
@@ -504,7 +504,7 @@ export function admittedByFresherGate(statedMinYears: number | null): boolean {
 | A2 | Cuvette job detail pages are publicly scrapable; listing surfaces are login-influenced | Summary, Open Questions | Drop Cuvette to browser-mode or defer; ING-03 named it, so flag to user |
 | A3 | YC Work-at-a-Startup public index is browser-fetchable (login only for applying) | Standard Stack, Open Questions | RESOLVED — plan 05-07: revision-time logged-out probe returned only the client-rendered shell to a plain fetch, so browser-mode is the primary listing path; 05-07 Task 1 re-runs the probe and records the final verdict (no login/signup crossed; apply surfaces untouched) |
 | A4 | Wellfound can be deferred from v1 without breaking ING-03 acceptance | Standard Stack, Open Questions | RESOLVED — plan 05-07: no longer deferred; revision-time logged-out probe showed wellfound.com/jobs serving full listing markup to a plain fetch (fetch-facade primary, single browser fallback); 05-07 Task 1 re-runs the probe and records the final verdict |
-| A5 | Vendor voucher programs are currently campaign-based as researched (Microsoft/AWS/Oracle/CNCF/GitHub) | State of the Art, Standard Stack | Watchlist content/cadence tuning; re-check each program page at build time |
+| A5 | Vendor voucher programs are currently campaign-based as researched (Microsoft/AWS/CNCF/GitHub) | State of the Art, Standard Stack | Watchlist content/cadence tuning; re-check each program page at build time |
 | A6 | `string-similarity-js` Dice ≥0.9 is a workable initial title-merge threshold | Standard Stack, Pitfall 1 | Threshold stays tunable (D-09); labeled eval gates any change |
 | A7 | Emoji-prefixed channel names resolve via name match or need ID mapping | Pitfall 8 | Post failures visible as `channel not found` warnings; fix with ID env keys |
 | A8 | Free-tier limits (Jina, HN Algolia) unchanged at this poll cadence | Environment | Jina throttles → existing browser fallback + 60s cooling path engages ([VERIFIED: packages/sanitize/src/fetch.ts:66-85]) |
@@ -538,7 +538,7 @@ export function admittedByFresherGate(statedMinYears: number | null): boolean {
    - **Resolution:** Adopted — plan **05-05**: ship at 0.9 (D-09); `possible_dupe_of` flags accumulate in telemetry as the future eval corpus; threshold changes stay gated on a labeled eval.
 
 5. **Vendor watchlist exact contents + cadence**
-   - What we know: D-12 gives CNCF/LF, AWS, Azure, GitHub Education, Oracle "and similar"; 4–6h is an example.
+   - What we know: D-12 gives CNCF/LF, AWS, Azure, GitHub Education "and similar"; 4–6h is an example.
    - What's unclear: which specific URLs per vendor (program pages move).
    - Recommendation: config-driven watchlist (URL + parser mode per entry) so additions are config-only; start with the researched program pages (A5).
    - **Resolution:** Adopted — plan **05-04**: config-owned watchlist entries (URL + parser mode per entry, fixed mode enum) so additions are config-only; starts with the researched program pages (A5).
@@ -643,7 +643,7 @@ export function admittedByFresherGate(statedMinYears: number | null): boolean {
 - `hn.algolia.com/api` docs — search_by_date/items/search tags, thread discovery pattern
 
 ### Tertiary (LOW confidence — marked for validation; see Assumptions Log)
-- Web search: Workday `cxs` listing shape (A1); YC WAS / Cutshort / Cuvette accessibility (A2/A3); Wellfound login wall (A4); vendor voucher programs AWS Student Rewards / Microsoft campaigns / Oracle / CNCF / GitHub Education (A5); GitHub Education shipping eligibility in claim/FAQ pages
+- Web search: Workday `cxs` listing shape (A1); YC WAS / Cutshort / Cuvette accessibility (A2/A3); Wellfound login wall (A4); vendor voucher programs AWS Student Rewards / Microsoft campaigns / CNCF / GitHub Education (A5); GitHub Education shipping eligibility in claim/FAQ pages
 
 ## Metadata
 

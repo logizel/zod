@@ -5,9 +5,9 @@
 //   2. root test suite (pnpm test)
 //   3. @zod/dashboard-server test suite
 //   4. @zod/db-hot scripts typecheck
-//   5. every infra/oracle/drills/*.sh (except browser-soak.sh) in --local mode
-//   6. infra/oracle/rebuild.sh --dry-run
-//   7. (--soak only) infra/oracle/drills/browser-soak.sh --local
+//   5. every infra/host/drills/*.sh (except browser-soak.sh) in --local mode
+//   6. infra/host/rebuild.sh --dry-run
+//   7. (--soak only) infra/host/drills/browser-soak.sh --local
 //
 // Failures do not stop the run: the summary lists every PASS/FAIL step and the
 // process exits 1 when any step failed.
@@ -19,8 +19,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DRILLS_DIR = resolve(ROOT, 'infra/oracle/drills');
-const REBUILD_SCRIPT = resolve(ROOT, 'infra/oracle/rebuild.sh');
+const DRILLS_DIR = resolve(ROOT, 'infra/host/drills');
+const REBUILD_SCRIPT = resolve(ROOT, 'infra/host/rebuild.sh');
 
 function drillSteps() {
   return readdirSync(DRILLS_DIR)

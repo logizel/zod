@@ -40,7 +40,7 @@ result: pass
 expected: Alert appears in #🛠-ops-health Discord channel
 result: pass
 
-### 8. Probe the Oracle VM firewall and confirm no inbound 80/443/8090; confirm cloudflared config.yml routes dashboard hostname → localhost:3000
+### 8. Probe the host VM firewall and confirm no inbound 80/443/8090; confirm cloudflared config.yml routes dashboard hostname → localhost:3000
 expected: Tunnel ingress present on localhost:3000; firewall closed to inbound 80/443/8090
 result: pass
 

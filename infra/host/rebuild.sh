@@ -2,9 +2,9 @@
 # One-command VM rebuild (D-26; success criterion 1).
 #
 # Usage:
-#   infra/oracle/rebuild.sh --dry-run            # local: prove every assertion path, change nothing
-#   sudo infra/oracle/rebuild.sh                 # live on the Ampere host: provision for real
-#   PB_VERSION=0.35.0 .../rebuild.sh             # pin an explicit server line (see version policy below)
+#   infra/host/rebuild.sh --dry-run            # local: prove every assertion path, change nothing
+#   sudo infra/host/rebuild.sh                 # live on the host: provision for real
+#   PB_VERSION=0.35.0 .../rebuild.sh           # pin an explicit server line (see version policy below)
 #
 # Version policy (01-04 Task 1 verdict, Option B): download PocketBase server
 # v0.40.5 (2026-10-08, carries the upstream Go net/http denial-of-service
@@ -14,20 +14,20 @@
 # (0.35.0), print the evidence, keep going — never halt for another round-trip.
 #
 # Live steps, in order:
-#   1. assert aarch64 (uname -m) before any download
-#   2. download pocketbase_<ver>_linux_arm64.zip + verify against the
+#   1. resolve the host architecture (uname -m) before any download
+#   2. download pocketbase_<ver>_linux_<arch>.zip + verify against the
 #      release's published checksums file (checksums.txt, then SHA256SUMS)
 #   3. install the binary to /opt/zod/pocketbase (+ optional superuser upsert)
-#   4. restore pb_data from the latest block-volume backup (or init fresh on
+#   4. restore pb_data from the latest attached-volume backup (or init fresh on
 #      first provision — loudly, never silently)
 #   5. install cloudflared (apt cloudflare-main) + tunnel/unit files + backup timer
 #   6. assert every supervised service is active
 #   7. run the outbound tunnel pre-check (egress for QUIC 7844)
 #
 # Dry-run executes the same assertion functions in report-only mode: host
-# assertions that cannot hold on a workstation (arch, systemd, root) print
-# SKIP notes instead of failing, so `rebuild.sh --dry-run` exits 0 locally
-# while every live assertion stays reachable in the code path.
+# assertions that cannot hold on a workstation (systemd, root) print SKIP
+# notes instead of failing, so `rebuild.sh --dry-run` exits 0 locally while
+# every live assertion stays reachable in the code path.
 set -euo pipefail
 
 PB_VERSION="${PB_VERSION:-0.40.5}"
@@ -62,19 +62,23 @@ hard()  { echo "REBUILD-ABORT: $1" >&2; exit 1; }
 
 # --- 1. architecture gate -------------------------------------------------
 ARCH="$(uname -m)"
-if [ "$ARCH" = "aarch64" ]; then
-  [ "$DRY_RUN" -eq 1 ] && pass "arch gate reachable (uname -m == aarch64)" \
-    || note "arch" "aarch64 confirmed"
-else
-  if [ "$DRY_RUN" -eq 1 ]; then
-    note "dry-run" "arch gate reachable but softened: host is $ARCH, live run requires aarch64"
-  else
-    hard "host is $ARCH — PocketBase asset is linux_arm64; refusing to download the wrong binary"
-  fi
+case "$ARCH" in
+  aarch64|arm64) PB_ARCH="arm64" ;;
+  x86_64|amd64)  PB_ARCH="amd64" ;;
+  *)
+    [ "$DRY_RUN" -eq 1 ] && note "dry-run" "arch gate reachable but softened: unsupported host $ARCH (live run requires aarch64 or x86_64)"
+    ;;
+esac
+if [ -n "${PB_ARCH:-}" ]; then
+  [ "$DRY_RUN" -eq 1 ] && pass "arch gate reachable (uname -m == $ARCH -> linux_$PB_ARCH)" \
+    || note "arch" "$ARCH confirmed (linux_$PB_ARCH)"
+elif [ "$DRY_RUN" -eq 0 ]; then
+  hard "host is $ARCH — no matching PocketBase asset; refusing to download the wrong binary"
 fi
+PB_ARCH="${PB_ARCH:-arm64}"
 
 # --- 2. download + checksum verify (with locked-line fallback) ------------
-PB_ZIP="pocketbase_${PB_VERSION}_linux_arm64.zip"
+PB_ZIP="pocketbase_${PB_VERSION}_linux_${PB_ARCH}.zip"
 PB_BASE="https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}"
 
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -102,7 +106,7 @@ done
     fi
   fi
   if [ "$PB_VERSION" = "$FALLBACK_PB_VERSION" ]; then
-    PB_ZIP="pocketbase_${PB_VERSION}_linux_arm64.zip"
+    PB_ZIP="pocketbase_${PB_VERSION}_linux_${PB_ARCH}.zip"
     PB_BASE="https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}"
     curl -fsSL -o "/tmp/pb-${PB_VERSION}-checksums.txt" "$PB_BASE/checksums.txt" \
       || hard "fallback v$PB_VERSION checksums unfetchable — refusing to install unverified binary"
@@ -161,13 +165,13 @@ install_unit() { # $1 = repo file, $2 = installed unit name
 if [ "$DRY_RUN" -eq 1 ]; then
   for u in infra/cloudflared/cloudflared.service infra/cloudflared/scheduler.service \
            infra/cloudflared/pocketbase.service infra/cloudflared/dashboard.service \
-           infra/cloudflared/bot.service infra/oracle/cache-buffer.service; do
+           infra/cloudflared/bot.service; do
     [ -f "$REPO_DIR/$u" ] || hard "unit file missing: $u"
     grep -q '^Restart=always' "$REPO_DIR/$u" || hard "unit lacks Restart=always: $u"
   done
   grep -q 'hostname:' "$REPO_DIR/infra/cloudflared/config.yml" \
     || hard "tunnel config has no hostname line"
-  pass "unit install reachable (cloudflared + scheduler + pocketbase + dashboard + bot + cache-buffer, all Restart=always)"
+  pass "unit install reachable (cloudflared + scheduler + pocketbase + dashboard + bot, all Restart=always)"
   pass "backup timer reachable (zod-pb-backup.service + zod-pb-backup.timer, daily, Persistent)"
 else
   install_unit infra/cloudflared/cloudflared.service cloudflared.service
@@ -175,9 +179,6 @@ else
   install_unit infra/cloudflared/pocketbase.service zod-pocketbase.service
   install_unit infra/cloudflared/dashboard.service zod-dashboard.service
   install_unit infra/cloudflared/bot.service zod-bot.service
-  install_unit infra/oracle/cache-buffer.service zod-cache-buffer.service
-  cp "$REPO_DIR/infra/oracle/cache-buffer.sh" "$OPT_DIR/cache-buffer.sh"
-  chmod +x "$OPT_DIR/cache-buffer.sh"
   mkdir -p "$CLOUDFLARED_HOME" "$HEARTBEAT_DIR"
   chmod 700 "$CLOUDFLARED_HOME"
   [ -f "$ENV_FILE" ] || hard "$ENV_FILE missing — place the 0600 secrets file before (re)starting services"
@@ -202,16 +203,16 @@ Persistent=true
 WantedBy=timers.target
 EOF
   systemctl daemon-reload
-  systemctl enable --now cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer.service zod-pb-backup.timer
+  systemctl enable --now cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-pb-backup.timer
 fi
 
 # --- 6. supervised-services assertion ---------------------------------------
 if [ "$DRY_RUN" -eq 1 ]; then
-  pass "service assertion reachable (systemctl is-active cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer)"
+  pass "service assertion reachable (systemctl is-active cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot)"
 else
-  systemctl is-active --quiet cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer.service \
-    || hard "supervised service not active: $(systemctl is-active cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot zod-cache-buffer.service)"
-  note "services" "cloudflared + zod-scheduler + zod-pocketbase + zod-dashboard + zod-bot + zod-cache-buffer all active"
+  systemctl is-active --quiet cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot \
+    || hard "supervised service not active: $(systemctl is-active cloudflared zod-scheduler zod-pocketbase zod-dashboard zod-bot)"
+  note "services" "cloudflared + zod-scheduler + zod-pocketbase + zod-dashboard + zod-bot all active"
 fi
 
 # --- 7. outbound tunnel pre-check --------------------------------------------
@@ -219,7 +220,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
   pass "tunnel pre-check reachable (egress probe for QUIC 7844 path; cloudflared falls back to QUIC-over-HTTPS automatically)"
 else
   curl -fsS -m 15 https://cloudflare.com/cdn-cgi/trace -o /dev/null \
-    || hard "no egress to Cloudflare edge — tunnel cannot establish (check Oracle security-list egress for UDP/7844)"
+    || hard "no egress to Cloudflare edge — tunnel cannot establish (check provider firewall egress for UDP/7844)"
   note "tunnel" "egress probe ok (QUIC 7844 outbound; QUIC-over-HTTPS fallback is automatic)"
 fi
 
@@ -227,5 +228,5 @@ if [ "$DRY_RUN" -eq 1 ]; then
   echo "REBUILD DRY-RUN PASS: all 8 gates reachable, zero side effects (arch/download/restore/schema/cloudflared/units/services/pre-check)"
 else
   "$OPT_DIR/pocketbase" --version
-  echo "REBUILD PASS: v$PB_VERSION live on aarch64, schemas reapplied, 4 units + backup timer active, egress ok"
+  echo "REBUILD PASS: v$PB_VERSION live on $ARCH (linux_$PB_ARCH), schemas reapplied, 5 units + backup timer active, egress ok"
 fi

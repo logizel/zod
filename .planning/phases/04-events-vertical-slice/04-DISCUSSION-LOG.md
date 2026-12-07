@@ -26,7 +26,7 @@
 
 | Option | Description | Selected |
 |--------|-------------|----------|
-| Staggered across window | Recommended — spreads load on the shared 2-tab browser + Jina rate limits; respects Oracle ARM 2.5GB RAM budget. | ✓ |
+| Staggered across window | Recommended — spreads load on the shared 2-tab browser + Jina rate limits; respects VM RAM budget. | ✓ |
 | All 7 simultaneously | Simplest scheduling, but risks head-of-line block and Jina/provider rate-limit pileups. | |
 | You decide | Scheduler researcher picks the timing model. | |
 

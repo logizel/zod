@@ -2,8 +2,8 @@
 # kill-cloudflared drill (D-16, D-08; Pitfall 13): tunnel death is dashboard-only.
 #
 # Usage:
-#   infra/oracle/drills/kill-cloudflared.sh --local   # config-lint mode (credentials absent)
-#   infra/oracle/drills/kill-cloudflared.sh           # live: DASHBOARD_URL, STREAM_URL required
+#   infra/host/drills/kill-cloudflared.sh --local   # config-lint mode (credentials absent)
+#   infra/host/drills/kill-cloudflared.sh           # live: DASHBOARD_URL, STREAM_URL required
 #
 # --local proves the PRECONDITIONS of tunnel-death safety without cloud accounts:
 # cloudflared + dashboard services supervise with Restart=always, the tunnel

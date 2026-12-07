@@ -166,12 +166,12 @@
 
 | Option | Description | Selected |
 |--------|-------------|----------|
-| Scripted drills in infra/oracle/drills/ | kill-cloudflared.sh, gc-verify.sh, tunnel-restart-recovery.sh | ✓ |
+| Scripted drills in infra/host/drills/ | kill-cloudflared.sh, gc-verify.sh, tunnel-restart-recovery.sh | ✓ |
 | Scripted drills + vitest local-mode | Add vitest coverage for GC predicate alongside live drills | |
 | Manual runbook only | Documented manual steps, no new scripts | |
 | You decide | Planner designs verification | |
 
-**User's choice:** Scripted drills in infra/oracle/drills/ (Recommended)
+**User's choice:** Scripted drills in infra/host/drills/ (Recommended)
 **Notes:** Same style as edge-reject.sh / wipe-restore.sh; proves criterion 4 (kill-tests).
 
 ---

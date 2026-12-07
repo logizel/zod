@@ -177,7 +177,7 @@ None raised by this verification. (Re-verification run; no unevidenced new-scope
 | -------- | ----------- | ------ | ------- |
 | `packages/orchestrator/` | @zod/orchestrator workspace package | ✓ VERIFIED | drainStep2Rows, rule-packs, gates, integration, index |
 | `packages/discord-router/src/portals/jobs/` | 10 job source adapters + boards + index | ✓ VERIFIED | All 10 modules present, substantive, tested |
-| `packages/discord-router/src/portals/loot/vendors.ts` | Vendor watchlist WATCHLIST + getLootCandidates | ✓ VERIFIED | 5 vendors (CNCF/LF, AWS, Azure, GitHub Education, Oracle) |
+| `packages/discord-router/src/portals/loot/vendors.ts` | Vendor watchlist WATCHLIST + getLootCandidates | ✓ VERIFIED | 4 vendors (CNCF/LF, AWS, Azure, GitHub Education) |
 | `packages/dedup/src/merger.ts` | Bounded fuzzy merger ≥0.9 | ✓ VERIFIED | attemptMerge, MergeStore port, createMergeStore |
 | `packages/scheduler/src/jobs.ts` | JOB_POLL_JOBS, AUDIT_JOBS, candidateSource mechanism | ✓ VERIFIED | jobs-poll */40, loot-watchlist 0 */5, audit-drain */5 |
 | `packages/scheduler/src/registry.ts` | registerPollJobs, registerAuditDrain, assertSchedulerGuards | ✓ VERIFIED | All 4 tables guarded |

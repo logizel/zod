@@ -1,7 +1,7 @@
 # cloudflared supervision (D-19; T-1-11).
 #
 # Installed on the VM as /etc/systemd/system/cloudflared.service by
-# infra/oracle/rebuild.sh (which also places config.yml at
+# infra/host/rebuild.sh (which also places config.yml at
 # /home/zod/.cloudflared/config.yml). Restart=always: the tunnel is the only
 # ingress, so a dead daemon means a dark dashboard — the unit must come back
 # on its own, and the plan-03 watchdog pages on tunnel silence either way.

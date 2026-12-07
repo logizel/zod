@@ -1,6 +1,6 @@
 # Project Research Summary
 
-**Project:** Zod — autonomous opportunity-intelligence swarm (Discord bot + realtime dashboard, Oracle Always-Free ARM)
+**Project:** Zod — autonomous opportunity-intelligence swarm (Discord bot + realtime dashboard, free-tier Linux VM)
 **Domain:** Multi-agent ingestion → verify → route curation system (tech events/hackathons, fresher jobs/internships, free dev perks)
 **Researched:** 2026-10-15
 **Confidence:** HIGH (stack/pitfalls verified against official docs via Context7; MEDIUM on exact free-tier model IDs which rotate quarterly, and on competitor feature parity — web search unavailable at research time)
@@ -9,15 +9,15 @@
 
 Zod is a zero-cost 24/7 curation swarm: pollers ingest opportunities from portals, ATS boards, local college sites and social channels; a 4-agent pipeline (Scout → Link-Hopper → Deep-Auditor → Chief Curator) verifies each item with 2-hop official-source resolution; and a Discord router delivers audited cards into 10 segmented channels, mirrored on a read-only SSE dashboard. Experts build this shape as a **layered pipeline with a central orchestrator and durable work-state — never agents calling agents** — with ingestion, verification, and routing as separate stages joined by a scratchpad state token.
 
-The recommended approach is a TypeScript monorepo (Node 22, pnpm workspaces) with three deployables — discord.js v14 bot, kelektiv/node-cron scheduler, PocketBase hot DB on the Oracle Ampere VM — plus Turso as the off-VM cold ledger, Cloudflare Tunnel + Zero Trust as the only ingress, one shared Playwright browser behind a semaphore, a Jina-Reader-first sanitizer, and a 2D per-(provider×model) LLM router behind a single gateway facade. Build order is load-bearing: memory + scratchpad → browser + sanitizer → LLM router skeleton → one events vertical slice → remaining pipelines → delivery polish → dashboard/hardening.
+The recommended approach is a TypeScript monorepo (Node 22, pnpm workspaces) with three deployables — discord.js v14 bot, kelektiv/node-cron scheduler, PocketBase hot DB on a single Linux VM — plus Turso as the off-VM cold ledger, Cloudflare Tunnel + Zero Trust as the only ingress, one shared Playwright browser behind a semaphore, a Jina-Reader-first sanitizer, and a 2D per-(provider×model) LLM router behind a single gateway facade. Build order is load-bearing: memory + scratchpad → browser + sanitizer → LLM router skeleton → one events vertical slice → remaining pipelines → delivery polish → dashboard/hardening.
 
-The dominant risks are all existential, not cosmetic: Oracle idle-reclaim deleting the VM, free-LLM quota walls (429/413/length-cut) stalling the swarm, a shared Chromium OOMing the box, ToS bans killing Discord or social sources, and trust-killers (duplicate pings, fake ₹-prizes, 2yr+ roles routed as "fresher", US-only swag). Every one of these has a known prevention — RAM buffer + rebuild runbook, per-bucket cooldowns + baton-pass + prompt budgets, tab semaphore + close-in-finally + recycle, Bot-Gateway-only + paced polling + cookie health probes, two-stage dedup eval + credit-stripping prize rules + scam screens — and each prevention is assigned to a specific phase as an acceptance gate (see Implications).
+The dominant risks are all existential, not cosmetic: free-tier idle-reclaim deleting the VM, free-LLM quota walls (429/413/length-cut) stalling the swarm, a shared Chromium OOMing the box, ToS bans killing Discord or social sources, and trust-killers (duplicate pings, fake ₹-prizes, 2yr+ roles routed as "fresher", US-only swag). Every one of these has a known prevention — nightly snapshots + rebuild runbook, per-bucket cooldowns + baton-pass + prompt budgets, tab semaphore + close-in-finally + recycle, Bot-Gateway-only + paced polling + cookie health probes, two-stage dedup eval + credit-stripping prize rules + scam screens — and each prevention is assigned to a specific phase as an acceptance gate (see Implications).
 
 ## Key Findings
 
 ### Recommended Stack
 
-Single-language TS monorepo on Node 22 LTS with pnpm 10 workspaces (`apps/bot,scheduler,dashboard` + `packages/*`); discord.js v14 for the gateway bot; PocketBase v0.35.x self-hosted as the hot store (native SSE realtime) with the JS SDK + `eventsource` polyfill; Turso remote-only via `@libsql/client` as the cold tombstone/taste ledger; `cloudflared` tunnel + Pages + Zero Trust Access so the Oracle firewall stays fully closed; `playwright-core` single shared Chromium (2–3 tab semaphore, media-abort, `--only-shell`); Jina Reader default + `cheerio`/`turndown` sanitize pipeline (Crawl4AI only if Jina throttles); tiered free-LLM ladder behind one `LlmRouter` (`groq-sdk` + `openai`-compat clients); `kelektiv/node-cron` (never `node-cron`) with `noOverlap` + jitter; `zod` v4 validation at every external boundary; `pino` logging mirrored to telemetry; `vitest` from phase 1. Full rationale, versions, and install commands: see `STACK.md`.
+Single-language TS monorepo on Node 22 LTS with pnpm 10 workspaces (`apps/bot,scheduler,dashboard` + `packages/*`); discord.js v14 for the gateway bot; PocketBase v0.35.x self-hosted as the hot store (native SSE realtime) with the JS SDK + `eventsource` polyfill; Turso remote-only via `@libsql/client` as the cold tombstone/taste ledger; `cloudflared` tunnel + Pages + Zero Trust Access so the host firewall stays fully closed; `playwright-core` single shared Chromium (2–3 tab semaphore, media-abort, `--only-shell`); Jina Reader default + `cheerio`/`turndown` sanitize pipeline (Crawl4AI only if Jina throttles); tiered free-LLM ladder behind one `LlmRouter` (`groq-sdk` + `openai`-compat clients); `kelektiv/node-cron` (never `node-cron`) with `noOverlap` + jitter; `zod` v4 validation at every external boundary; `pino` logging mirrored to telemetry; `vitest` from phase 1. Full rationale, versions, and install commands: see `STACK.md`.
 
 **Core technologies:**
 - Node.js 22 LTS + TypeScript ~5.9 + pnpm 10 — single toolchain for bot/scheduler/scrapers on ARM64 — strict TS + zod kills scraper-shape bugs
@@ -74,7 +74,7 @@ Layered pipeline with a single orchestrator brain: per-pipeline schedulers enque
 
 Fifteen documented in `PITFALLS.md`; the five that kill the project outright, plus the two trust-killers that empty the channels:
 
-1. **Oracle idle reclaim deletes the VM after 7 quiet days** — bursty scrapers sit under 20% CPU/net p95; hold 22–30% RAM with a wired buffer, add an external watchdog, replicate hot→cold with minutes of lag, ship a tested one-command rebuild runbook in Phase 1.
+1. **Free-tier idle reclaim can delete the VM after quiet days** — bursty scrapers can look idle; add an external watchdog, snapshot hot state off-server with bounded lag, and ship a tested one-command rebuild runbook in Phase 1.
 2. **Cerebras is not free anymore** — route autonomous traffic there and you either hard-fail or accrue charges; demote to disabled-by-default, re-verify the provider table at LLM-phase start and quarterly, add a spend circuit-breaker.
 3. **Groq 429 vs 413 vs length-cut handled as one "retry"** — 413-retried-as-is never succeeds; daily-cap walls need midnight-aware bulkheads; parse the error body, park only that bucket, shrink-or-escalate on 413, stitch on length-cut, flag UNVERIFIED when truncated.
 4. **Shared-org pool contention deadlocks pipelines** — Scout bursts starve Curator verdicts; centralize behind one gateway with priority lanes, global in-flight cap, jittered starts, fingerprint-then-lookup caching.
@@ -88,9 +88,9 @@ Based on research, suggested phase structure:
 
 ### Phase 1: Foundation — VM, memory, tunnel, scheduler skeleton
 **Rationale:** Every later layer writes to memory, polls through the scheduler, and hides behind the tunnel; reclaim defense and secret hygiene cannot be retrofitted (tokens in history, unreplicated hot DB).
-**Delivers:** Oracle Ampere provisioned + closed firewall, PocketBase (ARM64, localhost-only) + Turso remote schemas (opportunities, agent_telemetry, task_scratchpad, tombstone_ledger, taste_rules, fingerprint fn), cloudflared supervised + Zero Trust owner-only, kelektiv/node-cron framework with single-flight + jitter + duration metrics, env-only secrets + redacting logger + pre-commit scan, external watchdog + dual-heartbeat monitoring, tested rebuild runbook.
+**Delivers:** Linux host provisioned + closed firewall, PocketBase (ARM64, localhost-only) + Turso remote schemas (opportunities, agent_telemetry, task_scratchpad, tombstone_ledger, taste_rules, fingerprint fn), cloudflared supervised + Zero Trust owner-only, kelektiv/node-cron framework with single-flight + jitter + duration metrics, env-only secrets + redacting logger + pre-commit scan, external watchdog + dual-heartbeat monitoring, tested rebuild runbook.
 **Addresses:** Hot+cold memory, scheduler cadences, locked dashboard shell, tombstone/GC schema + indexes.
-**Avoids:** Oracle reclaim, secret leakage, cron stampedes, tunnel-supervision gaps, Turso scan/index debt.
+**Avoids:** Provider reclaim, secret leakage, cron stampedes, tunnel-supervision gaps, Turso scan/index debt.
 
 ### Phase 2: Scraper foundation — browser queue + sanitizer + dedup primitives
 **Rationale:** The `url → capped markdown` contract is the prerequisite of every agent and the 85–90% token cut is what makes free-LLM auditing affordable at all.
@@ -162,7 +162,7 @@ Phases with standard patterns (skip research-phase):
 | Stack | HIGH | Context7-verified SDK docs (discord.js v14, PB js-sdk + EventSource polyfill, @libsql/client remote, Playwright route-abort, groq RateLimitError, kelektiv/noOverlap, zod v4, pino v10); one correction applied (Cerebras de-listed) |
 | Features | MEDIUM | Grounded in PROJECT.md (primary spec, HIGH) + established aggregator-domain patterns; live competitor verification deferred — web search unavailable at research time |
 | Architecture | MEDIUM | SDK touchpoints verified; orchestrator/scratchpad/2D-router mechanics are project-derived design validated by reasoning — phase research should confirm p-limit-vs-BullMQ and Crawl4AI-vs-readability token-cut claims |
-| Pitfalls | HIGH | Infra limits, LLM quotas, ToS positions checked against official docs (Oracle reclaim rule, Groq rate limits, Cerebras pricing, Discord self-bot ban, hiQ/LinkedIn record, Turso quotas); ops failure modes MEDIUM (community experience, workload-dependent numbers) |
+| Pitfalls | HIGH | Infra limits, LLM quotas, ToS positions checked against official docs (free-tier reclaim rules, Groq rate limits, Cerebras pricing, Discord self-bot ban, hiQ/LinkedIn record, Turso quotas); ops failure modes MEDIUM (community experience, workload-dependent numbers) |
 
 **Overall confidence:** MEDIUM-HIGH — buildable as specified; remaining uncertainty is concentrated in rotating free-tier specifics, not in the architecture.
 
@@ -185,7 +185,7 @@ Phases with standard patterns (skip research-phase):
 - Context7 `/groq/groq-typescript` — RateLimitError + Retry-After + backoff — STACK, PITFALLS
 - Context7 `/kelektiv/node-cron` + `/node-cron/node-cron` (benchmark ~90) — noOverlap, jitter/maxRandomDelay — STACK
 - Context7 `/colinhacks/zod` (to v4.6.5), `/pinojs/pino` (v8/v10) — version currency — STACK
-- Oracle Always Free docs — 7-day idle reclaim rule (CPU p95 + net + mem-mean <20%, thresholds revised 10%→15%→20%) — PITFALLS
+- Free-tier provider docs — idle-reclaim rules (CPU/net/memory thresholds vary by provider) — PITFALLS
 - Groq rate-limits docs (console.groq.com/docs/rate-limits) — per-model RPM/RPD/TPM/TPD, 429 vs 413, org-level pooling — PITFALLS
 - Cerebras pricing + free-tier trackers — always-free ended Jul 2026; $5 30-day trial, card required — PITFALLS
 - Discord support article "Automated User Accounts (Self-Bots)" — termination risk — PITFALLS

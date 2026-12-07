@@ -9,7 +9,7 @@ provides:
   - One-command local stack (`pnpm dev`) that starts PocketBase, the idempotent bootstrap, the dashboard server, the loopback dashboard proxy, and the scheduler with prefixed logs and a single process-group shutdown path
   - One-command local verification (`pnpm verify:local`) that runs every build/test gate and local drill with a PASS/FAIL summary
   - Operator documentation for the local harness, flags, first-run superuser behavior, and troubleshooting
-affects: [local-development, dashboard-server, dashboard-proxy, scheduler, oracle-drills]
+affects: [local-development, dashboard-server, dashboard-proxy, scheduler, host-drills]
 
 actuals:
   tokens: 7891
@@ -38,7 +38,7 @@ key-decisions:
   - "Owner identity resolution: non-empty process.env.ACCESS_OWNER_EMAIL, then non-empty .env value, then owner@example.com; the same resolved value is injected into both the dashboard server and the proxy so authorizeStream accepts proxied SSE"
   - "Existing pb_data is never modified at the superuser level; a credential mismatch surfaces at bootstrap instead of deleting data"
   - "Only @zod/dashboard-server is built by dev/verify; the pre-existing broken root pnpm build is neither fixed nor invoked"
-  - "verify:local discovers drills from infra/oracle/drills/*.sh and excludes browser-soak.sh unless --soak is passed"
+  - "verify:local discovers drills from infra/host/drills/*.sh and excludes browser-soak.sh unless --soak is passed"
 
 requirements-completed: []
 

@@ -22,7 +22,7 @@ validated: "2026-11-06"
 | **Config file** | root `vitest.config.ts` workspace + `apps/dashboard-server/vitest.config.ts` |
 | **Quick run command** | `pnpm --filter @zod/dashboard-server test` |
 | **Full suite command** | `pnpm test` |
-| **Drill command** | `infra/oracle/drills/<name>.sh --local` |
+| **Drill command** | `infra/host/drills/<name>.sh --local` |
 | **Estimated runtime** | ~20 seconds (unit); drills < 1s each |
 
 ---
@@ -41,7 +41,7 @@ validated: "2026-11-06"
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 07-01-01 | 01 | 1 | DSH-02, DSH-03 | T-07-02 | SSE viewer cap + shared subscription | unit | `pnpm --filter @zod/dashboard-server test` | ✅ | ✅ green |
-| 07-01-02 | 01 | 1 | DSH-01 | T-07-01 | Zero Trust rejects before render/connect | drill | `infra/oracle/drills/edge-reject.sh --local` | ✅ | ✅ green |
+| 07-01-02 | 01 | 1 | DSH-01 | T-07-01 | Zero Trust rejects before render/connect | drill | `infra/host/drills/edge-reject.sh --local` | ✅ | ✅ green |
 | 07-01-03 | 01 | 1 | MEM-05 | T-07-04 | GC job registered with `noOverlap` | unit | `pnpm exec vitest run packages/scheduler/src/registry.test.ts` | ✅ | ✅ green |
 | 07-02-01 | 02 | 2 | DSH-04 | T-07-05 | Filter params parsed with zod | unit | `pnpm exec vitest run apps/dashboard-server/src/boards.test.ts` | ✅ | ✅ green |
 | 07-02-02 | 02 | 2 | DSH-02, DSH-03 | T-07-02, T-07-09 | Bucket states + baton-pass deltas | unit + UAT | `pnpm exec vitest run apps/dashboard-server/src/sse.test.ts` | ✅ | ✅ green |
@@ -66,10 +66,10 @@ validated: "2026-11-06"
 - [x] `apps/dashboard-server/src/alerts.test.ts` — ops-health channel resolution
 - [x] `packages/db-hot/src/telemetry.test.ts` — telemetry purge coverage (substitutes for the plan's inaccurate `apps/dashboard-server/src/telemetry.test.ts` path; IN-05)
 - [x] `packages/scheduler/src/registry.test.ts` — GC job registration + `noOverlap` + jitter
-- [x] `infra/oracle/drills/edge-reject.sh` — Zero Trust edge rejection
-- [x] `infra/oracle/drills/gc-verify.sh` — GC purge + tombstone/taste survival
-- [x] `infra/oracle/drills/kill-cloudflared.sh` — tunnel death is dashboard-only
-- [x] `infra/oracle/drills/tunnel-restart-recovery.sh` — reconnect + queued alert drain
+- [x] `infra/host/drills/edge-reject.sh` — Zero Trust edge rejection
+- [x] `infra/host/drills/gc-verify.sh` — GC purge + tombstone/taste survival
+- [x] `infra/host/drills/kill-cloudflared.sh` — tunnel death is dashboard-only
+- [x] `infra/host/drills/tunnel-restart-recovery.sh` — reconnect + queued alert drain
 - [x] `packages/config/src/env-drift.test.ts` — `.env.example` bijection for 4 new keys
 
 ---

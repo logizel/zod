@@ -40,7 +40,7 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 
 ## Context
 
-- Target runtime: Oracle Cloud Always-Free ARM Ampere (2–4 OCPUs, 12–24GB RAM, 200GB, 10TB egress), 24/7, zero monthly cost across compute/storage/LLM free tiers
+- Target runtime: one free-tier or self-hosted Linux VM (x86_64 or aarch64, 2–4 vCPUs, 8–16GB RAM, attached volume), 24/7, zero monthly cost across compute/storage/LLM free tiers
 - Single store: PocketBase single-binary SQLite WAL on VM with native SSE; tombstone_ledger + taste_rules survive VM rebuild via the nightly `.backup` snapshot
 - Sanitizer: Crawl4AI/Jina + 1 shared headless browser (Playwright), strip scripts/styles/SVG/nav (85–90% token cut), max 2–3 tabs, images/fonts disabled
 - Network: Cloudflare Tunnel + Zero Trust → dashboard served from VM localhost:3000, zero open inbound ports
@@ -51,7 +51,7 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 ## Constraints
 
 - **Cost**: Zero monthly infra + LLM — permanent free tiers only
-- **Compute**: Oracle ARM idle reclaim — hold 22–30% RAM via 2.5GB cache buffer
+- **Compute**: One small Linux VM (x86_64 or aarch64, 2–4 vCPU, 8–16GB RAM), 24/7
 - **Hop**: Link-Hopper hard max 2 hops (Feed → Aggregator → Official/ATS)
 - **Browser**: 1 shared instance, max 2–3 queued tabs, media loading off
 - **Polling**: Events 15–30m, DK/Udupi 2–4h, Jobs 30–60m, X/LI 45–90m jitter
@@ -66,7 +66,7 @@ Only verified, deduplicated, high-signal opportunities reach Discord — every o
 | Cloudflare Zero Trust over Discord-OAuth gate | Hard login wall at edge, zero app auth code, covers SSE too | — Pending |
 | TypeScript monorepo (discord.js + Playwright) | Native bot + browser + PB SDK, one toolchain on ARM | — Pending |
 | PocketBase single store | Zero-latency local ops, one schema/backup path, no second database to keep in sync | — Pending |
-| Tunnel with zero inbound ports | Oracle firewall stays closed, encrypted tunnel to the VM dashboard | — Pending |
+| Tunnel with zero inbound ports | Host firewall stays closed, encrypted tunnel to the VM dashboard | — Pending |
 | 2D per-model bucket rotation + scratchpad handoff | Survives 429/413/length mid-STEP_3 without re-scraping | — Pending |
 | Research-first before requirements | Validate stack/features/arch/pitfalls against live docs | — Pending |
 | MVP vertical slices for roadmap | Working alert slice fast, then add pipelines | — Pending |

@@ -27,7 +27,7 @@ tech-stack:
   patterns: [single registry owning every schedule() call, structural TickLogger injection, env-plumbed dead-man watchdog, tested sizing formula mirrored in shell]
 
 key-files:
-  created: [packages/scheduler/package.json, packages/scheduler/src/jobs.ts, packages/scheduler/src/registry.ts, packages/scheduler/src/overlap.test.ts, packages/scheduler/src/globals.d.ts, packages/scheduler/vitest.config.ts, apps/scheduler/src/registry-start.ts, infra/oracle/cache-buffer.sh, infra/oracle/cache-buffer.service, infra/oracle/watchdog.sh]
+  created: [packages/scheduler/package.json, packages/scheduler/src/jobs.ts, packages/scheduler/src/registry.ts, packages/scheduler/src/overlap.test.ts, packages/scheduler/src/globals.d.ts, packages/scheduler/vitest.config.ts, apps/scheduler/src/registry-start.ts, infra/host/cache-buffer.sh, infra/host/cache-buffer.service, infra/host/watchdog.sh]
   modified: [apps/scheduler/src/index.ts, apps/scheduler/package.json, apps/scheduler/tsconfig.json, tsconfig.json, pnpm-lock.yaml]
 
 key-decisions:
@@ -105,10 +105,10 @@ coverage:
         status: pass
     human_judgment: false
   - id: D7
-    description: "Live VM behavior: buffer holds the 22-30% baseline on the real Ampere host and the watchdog pages a real silence"
+    description: "Live VM behavior: buffer holds the 22-30% baseline on the real host and the watchdog pages a real silence"
     verification: []
     human_judgment: true
-    rationale: "Requires the provisioned Oracle VM plus a real dead-man provider account; live memory assertions run under plan 04 rebuild on the real host per the plan's verification note"
+    rationale: "Requires the provisioned host VM plus a real dead-man provider account; live memory assertions run under plan 04 rebuild on the real host per the plan's verification note"
 
 # Metrics
 duration: 9min
@@ -159,9 +159,9 @@ Each task was committed atomically:
 - `apps/scheduler/src/registry-start.ts` — contract-fixed `@zod/scheduler-registry` import, `startSchedulerRegistry(log)`
 - `apps/scheduler/src/index.ts` — boot order env parse → logger → registry start; process stays alive on cron timers
 - `apps/scheduler/package.json` — workspace dep on registry; dev is `tsx watch`, prod is compiled emit
-- `infra/oracle/cache-buffer.sh` — memory-derived wired holder (executable)
-- `infra/oracle/cache-buffer.service` — `Restart=always` supervision unit
-- `infra/oracle/watchdog.sh` — dual dead-man silence watchdog (executable)
+- `infra/host/cache-buffer.sh` — memory-derived wired holder (executable)
+- `infra/host/cache-buffer.service` — `Restart=always` supervision unit
+- `infra/host/watchdog.sh` — dual dead-man silence watchdog (executable)
 - `tsconfig.json`, `apps/scheduler/tsconfig.json`, `pnpm-lock.yaml` — project references + resolved node-cron 4.6.0
 
 ## Decisions Made

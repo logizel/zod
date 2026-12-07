@@ -29,8 +29,8 @@
 | `packages/dedup/src/fingerprint.ts` + `fingerprint.test.ts` + two-tier check | utility + test | transform (normalize → hash) | — (greenfield) | none |
 | `packages/scheduler/src/registry.ts` + stub jobs + `overlap.test.ts` | service + test | batch (cron ticks) | — (greenfield) | none |
 | `infra/cloudflared/config.yml` + systemd units (cloudflared, scheduler, PB) | config | N/A (infra) | — (greenfield) | none |
-| `infra/oracle/rebuild.sh` + `runbook.md` + `infra/pocketbase/backup.sh` | config | batch + file-I/O | — (greenfield) | none |
-| `infra/oracle/drills/*.sh` (port-scan, edge-reject, wipe-restore) | test | batch | — (greenfield) | none |
+| `infra/host/rebuild.sh` + `runbook.md` + `infra/pocketbase/backup.sh` | config | batch + file-I/O | — (greenfield) | none |
+| `infra/host/drills/*.sh` (port-scan, edge-reject, wipe-restore) | test | batch | — (greenfield) | none |
 
 ## Pattern Assignments
 
@@ -273,7 +273,7 @@ systemctl start cloudflared && systemctl status cloudflared
 
 ---
 
-### `infra/oracle/rebuild.sh` + `runbook.md` + `infra/pocketbase/backup.sh` + `infra/oracle/drills/*.sh` — config + test, batch/file-I/O
+### `infra/host/rebuild.sh` + `runbook.md` + `infra/pocketbase/backup.sh` + `infra/host/drills/*.sh` — config + test, batch/file-I/O
 
 **Analog:** none — greenfield. **De-facto source:** `01-RESEARCH.md` wipe-drill block (lines 476–485) + validation map (lines 566–567) + Wave 0 gaps (line 580).
 
@@ -285,7 +285,7 @@ systemctl start cloudflared && systemctl status cloudflared
 #   turso tombstone_ledger row count unchanged AND
 #   new writes flow to both hot and cold
 ```
-**Scripts to create:** `infra/oracle/rebuild.sh` (one documented command: restores VM + `pb_data` from block-volume backup + reapplies Turso schemas; asserts `uname -m` == `aarch64` before PB download, verifies `checksums.txt`), `infra/pocketbase/backup.sh` (nightly `.backup` → object storage, target is planner's discretion), `infra/oracle/drills/port-scan.sh` (D-18: prefer `ss -tlnp` bind assertion `127.0.0.1:8090` over `nmap`, which isn't installed), `edge-reject.sh` (D-20: unauth UI + SSE rejected before render), `wipe-restore.sh` (D-16). Secrets hygiene: `.gitignore` (`.env`, credential JSONs, `pb_data/`) + `.env.example` + gitleaks hook land in the **first** commit before any secret exists (Pitfall 7, lines 413–422); D-28 history-scan drill runs `gitleaks git`.
+**Scripts to create:** `infra/host/rebuild.sh` (one documented command: restores VM + `pb_data` from block-volume backup + reapplies Turso schemas; asserts `uname -m` == `aarch64` before PB download, verifies `checksums.txt`), `infra/pocketbase/backup.sh` (nightly `.backup` → object storage, target is planner's discretion), `infra/host/drills/port-scan.sh` (D-18: prefer `ss -tlnp` bind assertion `127.0.0.1:8090` over `nmap`, which isn't installed), `edge-reject.sh` (D-20: unauth UI + SSE rejected before render), `wipe-restore.sh` (D-16). Secrets hygiene: `.gitignore` (`.env`, credential JSONs, `pb_data/`) + `.env.example` + gitleaks hook land in the **first** commit before any secret exists (Pitfall 7, lines 413–422); D-28 history-scan drill runs `gitleaks git`.
 
 ---
 

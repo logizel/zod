@@ -3,8 +3,8 @@
 # fetchViaBrowser() load, flat RSS, zero zombie Chromium processes.
 #
 # Usage:
-#   infra/oracle/drills/browser-soak.sh --local   # 5-minute mini-soak
-#   infra/oracle/drills/browser-soak.sh            # 24-hour soak (production host)
+#   infra/host/drills/browser-soak.sh --local   # 5-minute mini-soak
+#   infra/host/drills/browser-soak.sh            # 24-hour soak (production host)
 #
 # --local exercises the same code path + thresholds but with a shortened
 # duration so the drill is runnable on a dev machine.

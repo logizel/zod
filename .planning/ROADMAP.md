@@ -2,7 +2,7 @@
 
 ## Overview
 
-Zod builds as MVP vertical slices over a load-bearing foundation: provision the Oracle VM with hot/cold memory and reclaim defense (Phase 1), establish the fetch-and-filter contract (Phase 2), harden the LLM gateway (Phase 3), then prove the first end-to-end verified Discord alert on national event portals (Phase 4) before multiplying into jobs/loot pipelines (Phase 5), local/social coverage plus full routing polish (Phase 6), and the locked telemetry dashboard with ops hardening (Phase 7).
+Zod builds as MVP vertical slices over a load-bearing foundation: provision the Linux host with PocketBase memory and a closed-network tunnel (Phase 1), establish the fetch-and-filter contract (Phase 2), harden the LLM gateway (Phase 3), then prove the first end-to-end verified Discord alert on national event portals (Phase 4) before multiplying into jobs/loot pipelines (Phase 5), local/social coverage plus full routing polish (Phase 6), and the locked telemetry dashboard with ops hardening (Phase 7).
 
 ## Phases
 
@@ -12,7 +12,7 @@ Zod builds as MVP vertical slices over a load-bearing foundation: provision the 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [x] **Phase 1: Foundation** - Oracle VM, hot/cold memory, tunnel, scheduler skeleton with reclaim defense (completed 2026-10-15)
+- [x] **Phase 1: Foundation** - Linux host, PocketBase memory, tunnel, scheduler skeleton (completed 2026-10-15)
 - [x] **Phase 2: Scraper Foundation** - Shared browser queue, sanitizer, Scout filter, scratchpad state (completed 2026-10-15)
 - [x] **Phase 3: LLM Swarm** - Gateway router with 2D buckets, baton-pass, length-stitch, chaos tests (completed 2026-10-15)
 - [x] **Phase 4: Events Vertical Slice** - First end-to-end verified event alert in Discord (completed 2026-10-16)

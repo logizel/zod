@@ -77,7 +77,7 @@ flexibility), so a typo'd `PB_URL` fails at entry like every other key.
 
 ### H-03: Secrets-scan backstop is blind to subdir `.env` files and the default token file
 
-**File:** `infra/oracle/drills/secrets-scan.sh:20-22`
+**File:** `infra/host/drills/secrets-scan.sh:20-22`
 **Evidence:** Two independent regex holes, both reproduced:
 1. `echo "$TRACKED" | grep -qx '\.env'` — `-x` anchors the *whole line*, so
    only a root `.env` matches. `apps/bot/.env` → **NO MATCH** (verified).
@@ -154,7 +154,7 @@ check-and-tighten on load with a warning log).
 
 ### M-04: Tunnel liveness trusts `systemctl is-active` — crash-loop-blind, and no heartbeat writer exists
 
-**File:** `infra/oracle/watchdog.sh:69-81`
+**File:** `infra/host/watchdog.sh:69-81`
 **Evidence:** Tunnel mode prefers `$HEARTBEAT_DIR/tunnel.heartbeat` (300s),
 but 01-03-SUMMARY admits **no writer exists yet** ("plan-04 cloudflared
 supervision owns it" — plan 04 never added one), so the live signal is solely
@@ -171,7 +171,7 @@ unit-active-without-fresh-heartbeat as stale; at minimum also fail on
 
 ### M-05: Rebuild restores `data.db` without `integrity_check` — corrupt backup boots silently
 
-**File:** `infra/oracle/rebuild.sh:129-141`
+**File:** `infra/host/rebuild.sh:129-141`
 **Evidence:** `cp "$LATEST" "$VOL_DIR/data.db"` + `note "restore" ...` — no
 `PRAGMA integrity_check` before or after. The wipe-restore *live* path
 (line 126) performs `integrity_check` and aborts on failure; the rebuild —
@@ -223,7 +223,7 @@ valid, not that the *client SQL* matches it).
 
 ### L-02: Wipe-restore `--local` proves plumbing with toy tables, not the real stores
 
-**File:** `infra/oracle/drills/wipe-restore.sh:49-56`
+**File:** `infra/host/drills/wipe-restore.sh:49-56`
 **Issue:** Fixture hot DB is `opportunities(id, fingerprint_hash)` — two
 columns vs the fifteen-field contract — and the "cold ledger" is local
 SQLite, never Turso/libsql. Survives schema-shape regressions (a
@@ -234,7 +234,7 @@ path as run here). Residual: MEM-03's live round-trip is entirely outstanding.
 
 ### L-03: Edge-reject lint check 4 asserts runbook prose, not Access state
 
-**File:** `infra/oracle/drills/edge-reject.sh:44-46`
+**File:** `infra/host/drills/edge-reject.sh:44-46`
 **Issue:** `grep -qi 'owner-only' "$RUNBOOK" && grep -q 'Allow'` passes on any
 wording containing those tokens — a copy-edit that keeps the words but
 changes the meaning (or deletes the rule while mentioning it) stays `PASS`.
@@ -245,7 +245,7 @@ bypass + both endpoints), not two loose tokens.
 
 ### L-04: Port-scan `--local` cannot fail on the bind assertion
 
-**File:** `infra/oracle/drills/port-scan.sh:36-50`
+**File:** `infra/host/drills/port-scan.sh:36-50`
 **Issue:** Every non-declaration outcome degrades to a `PASS` note
 (`ss` absent → "proof only"; PB not running → "acceptable in --local"). Only
 the unit-file text grep can fail. By design for workstations, but the printed
@@ -298,7 +298,7 @@ unquoted into sqlite dot-command (breaks on `'`/`space` in operator-set
 
 ### L-09: Reclaim sizing lives in two places with subtly different math
 
-**File:** `infra/oracle/cache-buffer.sh:32-45`, `packages/scheduler/src/jobs.ts:163-172`
+**File:** `infra/host/cache-buffer.sh:32-45`, `packages/scheduler/src/jobs.ts:163-172`
 **Issue:** The shell (live path) uses `MemAvailable` while the TS helper
 (tested path) takes `freeMiB` — `MemFree` ≠ `MemAvailable` (reclaimable
 cache), so a future caller passing `MemFree` silently diverges from the
@@ -323,7 +323,7 @@ header support) before Phase 7.
 
 ### L-11: Rebuild never places the tunnel config — "one command" needs manual steps
 
-**File:** `infra/oracle/rebuild.sh:176-223`
+**File:** `infra/host/rebuild.sh:176-223`
 **Issue:** The script installs four units, copies `cache-buffer.sh`, creates
 `CLOUDFLARED_HOME` (700) and `chmod 600`s `$ENV_FILE` — but never copies or
 templates `infra/cloudflared/config.yml` (still containing
@@ -358,7 +358,7 @@ stop+destroys; the handle should too.
 
 ### L-14: Fallback corpus excludes the lockfile; hook firing unverified
 
-**File:** `infra/oracle/drills/secrets-scan.sh:46`, `.pre-commit-config.yaml`
+**File:** `infra/host/drills/secrets-scan.sh:46`, `.pre-commit-config.yaml`
 **Issue:** `':!pnpm-lock.yaml'` blinds the fallback scan to auth-bearing
 registry URLs occasionally embedded in lockfiles (all-public deps today —
 note only). And per 01-01-SUMMARY D6, the gitleaks pre-commit hook file is

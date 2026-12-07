@@ -2,8 +2,8 @@
 # gc-verify drill (D-14, MEM-05; Pitfall 11): midnight GC purge on schedule.
 #
 # Usage:
-#   infra/oracle/drills/gc-verify.sh --local   # config-lint mode (credentials absent)
-#   infra/oracle/drills/gc-verify.sh           # live: GC_RUN_URL (invoke midnight GC) required
+#   infra/host/drills/gc-verify.sh --local   # config-lint mode (credentials absent)
+#   infra/host/drills/gc-verify.sh           # live: GC_RUN_URL (invoke midnight GC) required
 #
 # --local proves the PRECONDITIONS of safe GC without cloud accounts:
 # gc-midnight-purge is registered in the single scheduler registry, GC targets

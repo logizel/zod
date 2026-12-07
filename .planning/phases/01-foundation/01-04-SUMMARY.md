@@ -31,7 +31,7 @@ tech-stack:
   patterns: [static-shell-behind-edge-wall, tunnel-only-ingress, loopback-only-hot-db, checksum-verified-binary-provision, sqlite-backup-never-raw-copy, named-abort-on-empty-restore, assembled-pattern-secret-scan]
 
 key-files:
-  created: [apps/bot/package.json, apps/bot/src/index.ts, apps/dashboard/index.html, apps/dashboard/package.json, infra/cloudflared/config.yml, infra/cloudflared/cloudflared.service, infra/cloudflared/scheduler.service, infra/cloudflared/pocketbase.service, infra/pocketbase/backup.sh, infra/oracle/rebuild.sh, infra/oracle/runbook.md, infra/oracle/drills/port-scan.sh, infra/oracle/drills/edge-reject.sh, infra/oracle/drills/wipe-restore.sh, infra/oracle/drills/secrets-scan.sh]
+  created: [apps/bot/package.json, apps/bot/src/index.ts, apps/dashboard/index.html, apps/dashboard/package.json, infra/cloudflared/config.yml, infra/cloudflared/cloudflared.service, infra/cloudflared/scheduler.service, infra/cloudflared/pocketbase.service, infra/pocketbase/backup.sh, infra/host/rebuild.sh, infra/host/runbook.md, infra/host/drills/port-scan.sh, infra/host/drills/edge-reject.sh, infra/host/drills/wipe-restore.sh, infra/host/drills/secrets-scan.sh]
   modified: [apps/bot/tsconfig.json, tsconfig.json, pnpm-lock.yaml]
 
 key-decisions:
@@ -66,7 +66,7 @@ coverage:
     requirement: "OPS-01"
     verification:
       - kind: other
-        ref: "bash infra/oracle/rebuild.sh --dry-run — REBUILD DRY-RUN PASS (8 gates), exit 0"
+        ref: "bash infra/host/rebuild.sh --dry-run — REBUILD DRY-RUN PASS (8 gates), exit 0"
         status: pass
     human_judgment: false
   - id: D3
@@ -74,7 +74,7 @@ coverage:
     requirement: "MEM-01"
     verification:
       - kind: other
-        ref: "bash infra/oracle/drills/wipe-restore.sh --local — opportunity/telemetry/ledger PASS lines + empty-guard PASS"
+        ref: "bash infra/host/drills/wipe-restore.sh --local — opportunity/telemetry/ledger PASS lines + empty-guard PASS"
         status: pass
     human_judgment: false
   - id: D4
@@ -82,10 +82,10 @@ coverage:
     requirement: "OPS-01"
     verification:
       - kind: other
-        ref: "bash infra/oracle/drills/port-scan.sh --local — PORT-SCAN PASS, exit 0"
+        ref: "bash infra/host/drills/port-scan.sh --local — PORT-SCAN PASS, exit 0"
         status: pass
       - kind: other
-        ref: "bash infra/oracle/drills/edge-reject.sh --local — EDGE-REJECT PASS (5/5), exit 0"
+        ref: "bash infra/host/drills/edge-reject.sh --local — EDGE-REJECT PASS (5/5), exit 0"
         status: pass
     human_judgment: false
   - id: D5
@@ -93,18 +93,18 @@ coverage:
     requirement: "MEM-03"
     verification:
       - kind: other
-        ref: "bash infra/oracle/drills/secrets-scan.sh — SECRETS-SCAN PASS (30 commits + staged), exit 0"
+        ref: "bash infra/host/drills/secrets-scan.sh — SECRETS-SCAN PASS (30 commits + staged), exit 0"
         status: pass
       - kind: other
         ref: "wipe-restore --local applies infra/turso/schema.sql to fixture cold ledger + idempotent reapply"
         status: pass
     human_judgment: false
   - id: D6
-    description: "Live-host proofs: rebuild on Ampere, unauth edge reject at the real URL, live wipe with Turso round-trip, tunnel egress"
+    description: "Live-host proofs: rebuild on the host, unauth edge reject at the real URL, live wipe with Turso round-trip, tunnel egress"
     requirement: "OPS-01"
     verification: []
     human_judgment: true
-    rationale: "Requires the provisioned Oracle VM + Cloudflare account + Turso credentials, absent in this environment by plan design; scripts carry the live paths with fail-loud guards and the runbook documents the exact live invocations"
+    rationale: "Requires the provisioned host VM + Cloudflare account + Turso credentials, absent in this environment by plan design; scripts carry the live paths with fail-loud guards and the runbook documents the exact live invocations"
 
 # Metrics
 duration: 12min
@@ -180,12 +180,12 @@ Each task was committed atomically:
 - `infra/cloudflared/scheduler.service` — installed as `zod-scheduler.service`, compiled emit at the built checkout, heartbeat dir set
 - `infra/cloudflared/pocketbase.service` — installed as `zod-pocketbase.service`, `--http=127.0.0.1:8090 --dir /vol/pb_data`
 - `infra/pocketbase/backup.sh` — nightly `.backup` snapshot + retention + optional remote sync, never raw copy
-- `infra/oracle/rebuild.sh` — the one command (`--dry-run` clean, 8 live gates, v0.40.5 + locked-line fallback)
-- `infra/oracle/runbook.md` — Day-0 prerequisites, version log, path map, Access spec, rotation, drill matrix
-- `infra/oracle/drills/port-scan.sh` — loopback-bind assertion over `ss`, live requires the bind
-- `infra/oracle/drills/edge-reject.sh` — 5 config-lint preconditions local, 401/403-or-login-redirect live
-- `infra/oracle/drills/wipe-restore.sh` — 3 count PASS lines + empty-guard self-test local, guarded destructive live
-- `infra/oracle/drills/secrets-scan.sh` — history + staged via gitleaks or assembled-pattern fallback
+- `infra/host/rebuild.sh` — the one command (`--dry-run` clean, 8 live gates, v0.40.5 + locked-line fallback)
+- `infra/host/runbook.md` — Day-0 prerequisites, version log, path map, Access spec, rotation, drill matrix
+- `infra/host/drills/port-scan.sh` — loopback-bind assertion over `ss`, live requires the bind
+- `infra/host/drills/edge-reject.sh` — 5 config-lint preconditions local, 401/403-or-login-redirect live
+- `infra/host/drills/wipe-restore.sh` — 3 count PASS lines + empty-guard self-test local, guarded destructive live
+- `infra/host/drills/secrets-scan.sh` — history + staged via gitleaks or assembled-pattern fallback
 
 ## Decisions Made
 
@@ -232,7 +232,7 @@ Each task was committed atomically:
 ## Issues Encountered
 
 - `gsd_run` CLI is absent in this execution environment — STATE.md / ROADMAP.md / REQUIREMENTS.md mutations skipped per the workspace rule (orchestrator owns central sync; same posture as 01-01/01-02/01-03).
-- Cloud credentials (`OCI_VM_HOST`, `CLOUDFLARE_TUNNEL_TOKEN`, `DASHBOARD_HOSTNAME`, `ACCESS_OWNER_EMAIL`, Turso pair) absent — exactly the case the human verdict covers: drills prove in local/config-lint mode, live assertions deferred to the real host (tracked as coverage D6, human-judgment).
+- Cloud credentials (`HOST_ADDRESS`, `CLOUDFLARE_TUNNEL_TOKEN`, `DASHBOARD_HOSTNAME`, `ACCESS_OWNER_EMAIL`, Turso pair) absent — exactly the case the human verdict covers: drills prove in local/config-lint mode, live assertions deferred to the real host (tracked as coverage D6, human-judgment).
 - `gitleaks` not installed here — secrets-scan fallback carried the proof; positive control confirms the assembled patterns detect.
 
 ## Known Stubs
@@ -241,7 +241,7 @@ None — every file is wired: shell renders, bot boots, units declare, rebuild d
 
 ## User Setup Required
 
-None by this plan's automation — but the Day-0 owner prerequisites in `runbook.md` §0 (Oracle VM + block volume, Turso DB + token, Cloudflare tunnel + hostname + owner email, PB service account, dead-man URLs) must be satisfied before the live rebuild on the real host. No `USER-SETUP.md` generated (prerequisites already specified in-plan via `user_setup` + runbook).
+None by this plan's automation — but the Day-0 owner prerequisites in `runbook.md` §0 (host VM + block volume, Turso DB + token, Cloudflare tunnel + hostname + owner email, PB service account, dead-man URLs) must be satisfied before the live rebuild on the real host. No `USER-SETUP.md` generated (prerequisites already specified in-plan via `user_setup` + runbook).
 
 ## Next Phase Readiness
 

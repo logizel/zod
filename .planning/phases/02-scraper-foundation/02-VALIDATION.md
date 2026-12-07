@@ -52,7 +52,7 @@ validated: "2026-11-06"
 | 02-03-02 | 03 | 3 | SWM-01 | T-02-06 | unit | `pnpm vitest run packages/scout -- spam` | ✅ | ✅ green |
 | 02-03-03 | 03 | 3 | SC-1 (tracer) | — | integration | `pnpm vitest run packages/scheduler -- poll-wiring` | ✅ | ✅ green |
 | 02-SEC-01 | 01 | 1 | T-02-07..T-02-12 | 6/6 threats closed | unit | `pnpm vitest run packages/logger -- redact` | ✅ | ✅ green |
-| 02-SOAK-01 | 03 | 4 | SC-1 (soak) | — | soak | `bash infra/oracle/drills/browser-soak.sh --local` | ✅ | ⚠️ manual (script present; 24h threshold host-bound) |
+| 02-SOAK-01 | 03 | 4 | SC-1 (soak) | — | soak | `bash infra/host/drills/browser-soak.sh --local` | ✅ | ⚠️ manual (script present; 24h threshold host-bound) |
 
 *Status: ✅ green · ❌ red · ⚠️ manual/flaky*
 
@@ -86,7 +86,7 @@ validated: "2026-11-06"
 - [x] `packages/scout/` scaffold + `src/expiry.test.ts`, `src/spam.test.ts`, `src/scout.test.ts` — SWM-01
 - [x] `packages/config` env extension: `JINA_API_KEY` required + redaction test — D-06
 - [x] `packages/logger` redaction log paths — T-02-07..T-02-12
-- [x] `infra/oracle/drills/browser-soak.sh` — SC-1 soak harness (syntax: `bash -n` pass)
+- [x] `infra/host/drills/browser-soak.sh` — SC-1 soak harness (syntax: `bash -n` pass)
 - [x] Scheduler poll-wiring tracer test — SC-1 ordering (added during audit)
 - [x] Dependencies installed: `playwright-core`, `p-limit`, `cheerio`, `turndown`, `date-fns`(+tz)
 
@@ -98,7 +98,7 @@ validated: "2026-11-06"
 |----------|-------------|------------|-------------------|
 | Jina keyed live fetch against representative URL set | D-06 | network + secret | Run `pnpm vitest run packages/sanitize -- fetch --live` with `JINA_API_KEY` set; expect `Title:/URL Source:/Markdown Content:` envelope |
 | Representative URL byte-proof set (3–5 URLs) | SC-2 / D-05 | external portals change shape | Curate fixture list in `packages/sanitize/src/byteproof.test.ts`; record raw vs capped byte counts in VALIDATION.md sign-off |
-| 24h browser soak — flat RSS, zero zombie Chromium | SC-1 | long-running, host-bound | `infra/oracle/drills/browser-soak.sh` (24h host run); mini-soak via `--local` on dev box (script syntax validated, mini-soak not observed to completion this run) |
+| 24h browser soak — flat RSS, zero zombie Chromium | SC-1 | long-running, host-bound | `infra/host/drills/browser-soak.sh` (24h host run); mini-soak via `--local` on dev box (script syntax validated, mini-soak not observed to completion this run) |
 
 ---
 

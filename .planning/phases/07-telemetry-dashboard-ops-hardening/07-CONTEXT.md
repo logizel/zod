@@ -22,7 +22,7 @@ Requirements locked in ROADMAP.md §Phase 7: DSH-01 (Zero Trust pre-render gate)
 - **D-01:** Topology = Cloudflare Pages static UI + VM stream origin — Cloudflare Pages hosts the static dashboard; `infra/cloudflared/config.yml` already routes the dashboard hostname → `localhost:3000` (the "future stream origin" Phase 7 fills), reaching a small SSE-proxy + boards-API server on the VM through the tunnel. Matches Phase 1 D-17's "never from the VM origin (no shortcut)" note. When the tunnel dies, the UI still loads and can show a staleness banner instead of going fully dark (dashboard-only outage per Pitfall 13). — **Reversibility:** costly — URL + Access policy + tunnel route are depended on by the Phase 1 runbook and edge-reject drill.
 - **D-02:** UI build = framework-free static — vanilla JS + EventSource + hand-rolled DOM on the existing static shell (`apps/dashboard/index.html`). No framework, no build step, no npm deps; Pages deploys as a straight file upload. Three panels + filters is well within vanilla reach. — **Reversibility:** reversible — swapping in a build/framework later is additive.
 - **D-03:** Data path = hybrid SSE-live + GET-snapshot — one SSE stream carries live slots + health grid + board deltas; a small set of GET endpoints on the VM origin serves the initial board snapshot and filter queries. Connect once, backfill once, ride the stream. Simplest reconnection story and cleanest GET/stream split. — **Reversibility:** reversible — push-only or full-REST are later swaps within the same server.
-- **D-04:** Zero Trust coverage = single Access policy covering both hostnames — same owner-email Allow rule + deny-by-default + zero-bypass already proven by `infra/oracle/drills/edge-reject.sh`. One policy to maintain across Pages UI and tunnel stream host. — **Reversibility:** reversible — separating policies later is an edge config change.
+- **D-04:** Zero Trust coverage = single Access policy covering both hostnames — same owner-email Allow rule + deny-by-default + zero-bypass already proven by `infra/host/drills/edge-reject.sh`. One policy to maintain across Pages UI and tunnel stream host. — **Reversibility:** reversible — separating policies later is an edge config change.
 - **D-05:** Stream server = own systemd unit (`dashboard.service`, `restart=always`) alongside cloudflared/PocketBase/scheduler units in `infra/cloudflared/`. Crash or VM reboot brings it back automatically; consistent with Phase 1 ops model and keeps tunnel death dashboard-only. — **Reversibility:** reversible — folding into an existing process later is a deploy change.
 
 ### Live updates & failure surfacing
@@ -43,7 +43,7 @@ Requirements locked in ROADMAP.md §Phase 7: DSH-01 (Zero Trust pre-render gate)
 - **D-13:** Purge scope = heavy-text columns only at the 24h-after-end_date / 48h-after-rejection marks — clears `opportunities.description_raw` and `agent_telemetry.detail`; row metadata retained forever so the audit trail and boards stay intact. Matches MEM-05 literally ("retaining tombstones + taste rules"); heavy text is where the bytes actually are. — **Reversibility:** reversible — adding whole-row deletion later is a second purge stage; cannot restore purged text.
 - **D-14:** GC schedule = IST midnight with jitter — midnight means the owner's midnight, consistent with the scheduler's `Asia/Kolkata` timezone convention. Idempotent so a failed night is recovered, not corrupted; emits a telemetry event with counts (purged/compacted/errors) and alerts if GC hasn't succeeded in 25h (Pitfall 11 guardrail). — **Reversibility:** reversible — timezone + jitter are cron entries.
 - **D-15:** Ops alert destination = new `#🛠-ops-health` Discord channel via `resolveChannel` env-ID-first pattern — carries GC summaries/failures, tunnel up/down, watchdog heartbeats, and VM idle-reclaim alerts. Keeps alert channels clean rather than mixing machine-health noise into `#raw-incoming-feeds`. — **Reversibility:** reversible — channel ID is config.
-- **D-16:** Kill-tests / ops hardening proof = scripted drills under `infra/oracle/drills/` (same style as `edge-reject.sh`, `wipe-restore.sh`): kill-cloudflared.sh (assert pipelines keep running + dashboard-only outage + alerts queue/drain on recovery), gc-verify.sh (assert purge on schedule while tombstones + taste rules survive), plus tunnel-restart-recovery check. — **Reversibility:** reversible — scripts are additive drill artifacts.
+- **D-16:** Kill-tests / ops hardening proof = scripted drills under `infra/host/drills/` (same style as `edge-reject.sh`, `wipe-restore.sh`): kill-cloudflared.sh (assert pipelines keep running + dashboard-only outage + alerts queue/drain on recovery), gc-verify.sh (assert purge on schedule while tombstones + taste rules survive), plus tunnel-restart-recovery check. — **Reversibility:** reversible — scripts are additive drill artifacts.
 
 ### the agent's Discretion
 
@@ -86,7 +86,7 @@ None — no todos matched Phase 7 in cross_reference_todos (todo_count 0).
 - `infra/cloudflared/config.yml` — tunnel ingress: dashboard hostname → `http://localhost:3000` (Phase 7 fills the stream-origin hostname), edge gate covered by Access policy
 - `infra/cloudflared/cloudflared.service`, `.pocketbase.service`, `.scheduler.service` — systemd unit templates; new `dashboard.service` follows the same pattern
 - `infra/cloudflared/pocketbase.service` — PB localhost-only, never binds 0.0.0.0
-- `infra/oracle/drills/` — `edge-reject.sh` (proven unauthenticated UI+SSE rejection), `wipe-restore.sh` (simulated VM wipe drill), `browser-soak.sh`, `port-scan.sh`, `secrets-scan.sh`; Phase 7 adds kill-cloudflared.sh / gc-verify.sh / tunnel-restart-recovery.sh
+- `infra/host/drills/` — `edge-reject.sh` (proven unauthenticated UI+SSE rejection), `wipe-restore.sh` (simulated VM wipe drill), `browser-soak.sh`, `port-scan.sh`, `secrets-scan.sh`; Phase 7 adds kill-cloudflared.sh / gc-verify.sh / tunnel-restart-recovery.sh
 
 ### Prior phase decisions (carry forward, respected)
 
@@ -126,7 +126,7 @@ None — no todos matched Phase 7 in cross_reference_todos (todo_count 0).
 - `resolveChannel` env-ID-first + exact-name fallback for channel IDs — new ops-health channel and board channel names follow this contract
 - `zod` `.parse()` at every boundary; fail-fast `parseEnv` env gate first in every entrypoint (Phase 1)
 - PB hot (writers) + Turso cold (tombstones/taste) split; bucket telemetry via `agent_telemetry`; SSE realtime via PB JS SDK + `eventsource` polyfill (Phase 1 D-13)
-- Drill scripts under `infra/oracle/drills/` prove kill-tests; `edge-reject.sh` already proves unauthenticated UI+SSE rejection before render
+- Drill scripts under `infra/host/drills/` prove kill-tests; `edge-reject.sh` already proves unauthenticated UI+SSE rejection before render
 
 ### Integration Points
 

@@ -45,7 +45,7 @@
 
 - [x] **LOT-01**: Online events failing the ₹1L cash rule are checked for free-perk diversion to #🎁-free-swag-and-credits before REJECTED
 - [x] **LOT-02**: Cloud/AI credit alerts flag credit-card requirement for verification
-- [x] **LOT-03**: Certification voucher alerts cover 100%-free exams (CNCF/LF, AWS, Azure, GitHub, Oracle) with exact claim steps
+- [x] **LOT-03**: Certification voucher alerts cover 100%-free exams (CNCF/LF, AWS, Azure, GitHub) with exact claim steps
 - [x] **LOT-04**: Physical swag alerts verify global-or-India shipping from official rules/FAQ and reject US/EU-only drops
 
 ### Memory
@@ -64,7 +64,7 @@
 - [x] **DSH-02**: Top panel shows rolling agent slots (provider/model reel + micro-step ticker incl. 429 baton-pass) live from PocketBase SSE
 - [x] **DSH-03**: Middle panel shows 2D pool health grid (READY/ACTIVE/60s-COOLDOWN/DAILY-CAP per provider-model bucket)
 - [x] **DSH-04**: Bottom panel shows filterable read-only boards (Events Local/Travel/Online, TBA queue, Jobs Sys vs General, Loot, live audit & rejection log) served via cloudflared tunnel with zero open inbound ports
-- [x] **OPS-01**: Oracle VM holds 22–30% baseline RAM via 2.5GB cache buffer to avoid 7-day idle reclaim; single shared browser capped at 2–3 tabs with media loading disabled
+- [x] **OPS-01**: Single Linux host runs 24/7 with a shared browser capped at 2–3 tabs and media loading disabled
 
 ## v2 Requirements
 

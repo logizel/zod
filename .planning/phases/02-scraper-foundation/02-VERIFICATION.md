@@ -117,13 +117,13 @@ None.
 | scheduler overlap + stub | `pnpm vitest run packages/scheduler` | 13 tests passed | ✓ PASS |
 | scout fixture tables | `pnpm vitest run packages/scout` | 22 tests passed | ✓ PASS |
 | sanitize byte-proof | `pnpm vitest run packages/sanitize` | 17 tests passed (ratios 0.0883, 0.1411) | ✓ PASS |
-| browser soak script syntax | `bash -n infra/oracle/drills/browser-soak.sh` | syntax valid | ✓ PASS |
+| browser soak script syntax | `bash -n infra/host/drills/browser-soak.sh` | syntax valid | ✓ PASS |
 
 ### Probe Execution
 
 | Probe | Command | Result | Status |
 |-------|---------|--------|--------|
-| `infra/oracle/drills/browser-soak.sh` | `bash … --local` | Started; syntax valid; 5-min mini-soak not observed to completion in this run | ? PENDING (long-running) |
+| `infra/host/drills/browser-soak.sh` | `bash … --local` | Started; syntax valid; 5-min mini-soak not observed to completion in this run | ? PENDING (long-running) |
 
 ### Requirements Coverage
 

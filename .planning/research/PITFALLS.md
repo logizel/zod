@@ -6,27 +6,27 @@
 
 ## Critical Pitfalls
 
-### Pitfall 1: Oracle Idle Reclaim — VM silently deleted after 7 quiet days
+### Pitfall 1: Free-tier Idle Reclaim — VM silently deleted after quiet days
 
 **What goes wrong:**
-Oracle reclaims Always Free compute instances deemed idle over a trailing 7-day window. Reclaimed resources are permanently deleted — VM, local PocketBase hot DB, and everything not replicated off-server is gone. The project rebuilds from Turso cold storage, but any unreplicated hot state (recent opportunities, telemetry, taste-rule updates not yet synced) is lost, and the system is dark until someone notices and re-provisions.
+Some free-tier providers reclaim compute instances deemed idle. Reclaimed resources can be permanently deleted — VM, local PocketBase store, and everything not replicated off-server. The project rebuilds from the latest `pb_data` snapshot, but any state written since that snapshot is lost, and the system stays dark until someone notices and re-provisions.
 
 **Why it happens:**
-The reclaim rule is an AND across three metrics: CPU p95 < 20% AND network utilization < 20% AND memory utilization (mean) < 20% (memory applies to A1/Ampere shapes only). A well-behaved scraper is bursty — it sleeps between 15–90 min polls — so CPU and network p95 can sit under 20% for days. Developers assume "my cron is running, so I'm active." Oracle measures resource pressure, not process liveness.
+Reclaim policies vary by provider, but they measure resource pressure, not process liveness. A well-behaved scraper is bursty — it sleeps between 15–90 min polls — so CPU and network can sit low for days even though cron is running.
 
 **How to avoid:**
-- Hold memory above the line deliberately: the PROJECT.md 2.5GB cache buffer targeting 22–30% RAM is the right instinct — memory is the easiest of the three metrics to control deterministically. Size the buffer so mean memory stays ≥ 22% with margin (threshold has moved 10% → 15% → 20% across past policy revisions; assume it can move again).
-- Do NOT try to game CPU with busy-loops — wasteful and fragile. Instead, ensure genuine periodic work (scrapes, GC, syncs) plus the memory buffer keeps at least one metric clearly above threshold.
-- Add an external watchdog: a free uptime monitor (e.g., UptimeRobot cron pinging a health endpoint through the Cloudflare Tunnel) that pages the owner on silence. Reclaim emails go to the account inbox — set up forwarding/alerting so they are seen within hours, not weeks.
-- Replicate hot → cold continuously: every PocketBase write that matters must have a Turso mirror path with bounded lag (minutes, not daily), so a rebuild loses at most one sync window.
-- Keep a one-command VM rebuild runbook (provision script + Turso restore + PocketBase re-seed) tested at least once before going 24/7.
+- Confirm the provider's reclaim policy at provisioning and keep genuine periodic work (scrapes, GC, syncs). If the policy watches memory, reserve a small amount deterministically — never busy-loop CPU to game it.
+- Do NOT try to game activity with busy-loops — wasteful and fragile. Keep the scheduler's real work and monitor the provider's account notices.
+- Add an external watchdog: a free uptime monitor (e.g., UptimeRobot cron pinging a health endpoint through the Cloudflare Tunnel) that pages the owner on silence. Reclaim notices go to the account inbox — forward them so they are seen within hours, not weeks.
+- Snapshot PocketBase on a schedule (`.backup`, never a raw copy) to the attached volume and optionally off-server, so a rebuild loses at most one backup window.
+- Keep a one-command VM rebuild runbook (provision script + latest snapshot restore) tested at least once before going 24/7.
 
 **Warning signs:**
-- OCI monitoring shows 7-day CPU p95 drifting toward 20% from above; reclaim warning email from Oracle (acts as ~days-ahead notice — treat as P0).
+- Provider console shows declining activity metrics or sends a reclaim warning (treat it as P0).
 - Health-check gaps in external monitor; Discord alert silence longer than the longest poll interval.
 
 **Phase to address:**
-Phase 1 (Foundation: VM + PocketBase + Turso + tunnel). Reclaim defense and the rebuild runbook are acceptance criteria of the foundation phase, not later hardening.
+Phase 1 (Foundation: VM + PocketBase + tunnel). Reclaim defense and the rebuild runbook are acceptance criteria of the foundation phase, not later hardening.
 
 ---
 
@@ -107,7 +107,7 @@ LLM-swarm phase (gateway + priority lanes); verified again when the second and t
 ### Pitfall 5: Playwright RAM spikes — one shared browser OOMs the VM
 
 **What goes wrong:**
-A single Chromium instance runs 400MB–1.5GB depending on page complexity. Unbounded contexts/tabs (`Promise.all` over a URL batch), pages never closed on error paths, JS-heavy pages accumulating heap over a 24/7 lifetime, and Docker-style `/dev/shm` exhaustion (64MB default → renderer crashes with zombie Playwright processes holding RAM) compound until the VM OOMs. On a 12–24GB Oracle box this also interacts with Pitfall 1: an OOM-killed scraper looks idle, accelerating reclaim risk.
+A single Chromium instance runs 400MB–1.5GB depending on page complexity. Unbounded contexts/tabs (`Promise.all` over a URL batch), pages never closed on error paths, JS-heavy pages accumulating heap over a 24/7 lifetime, and Docker-style `/dev/shm` exhaustion (64MB default → renderer crashes with zombie Playwright processes holding RAM) compound until the VM OOMs. On a 12–24GB VM this also interacts with Pitfall 1: an OOM-killed scraper looks idle, accelerating reclaim risk.
 
 **Why it happens:**
 Dev machines have 32GB+ and short sessions; leaks never surface. The 24/7 + constrained-RAM regime turns every unclosed handle into a slow fuse. Playwright accumulates request/response/route objects per context — long-lived contexts grow even when pages are closed.
@@ -286,7 +286,7 @@ Scheduler design in Phase 1 (before any pipeline). Single-flight is a framework 
 
 **What goes wrong (two faces):**
 - **Fan-out load:** Rolling agent slots over PocketBase SSE seem cheap — until reconnect storms (tunnel flap → all clients reconnect → full state replays), or the owner leaves the dashboard open in 5 tabs. Each SSE stream costs memory and Ogniwo; unbounded streams on a box also defending reclaim margins is a real load.
-- **Tunnel disconnects:** `cloudflared` drops (network flap, process death, Oracle maintenance). The dashboard goes dark AND the external health monitor (Pitfall 1) sees silence — but so does everything else. Worse: if the poller depends on tunnel-hosted anything, scraping halts. Tunnel death must be a dashboard-only outage, never a pipeline outage.
+- **Tunnel disconnects:** `cloudflared` drops (network flap, process death, provider maintenance). The dashboard goes dark AND the external health monitor (Pitfall 1) sees silence — but so does everything else. Worse: if the poller depends on tunnel-hosted anything, scraping halts. Tunnel death must be a dashboard-only outage, never a pipeline outage.
 
 **Why it happens:**
 SSE is "just an HTTP response" in dev; in production it's a stateful connection per viewer with replay semantics. Tunnels are treated as set-and-forget; nobody supervises the supervisor.
@@ -366,7 +366,7 @@ Curator/rules phase, alongside the geo/prize bucket logic.
 
 | Integration | Common Mistake | Correct Approach |
 |-------------|---------------|------------------|
-| Oracle OCI | Assuming "running cron = active"; watching CPU only | Track all three reclaim metrics (CPU p95 + net + mem mean); memory buffer ≥22%; external watchdog + rebuild runbook |
+| Free-tier provider | Assuming "running cron = active"; watching CPU only | Track the provider's reclaim metrics; external watchdog + rebuild runbook |
 | Groq | One retry policy for all errors; key rotation to "multiply" quota | Route on error body (RPM-429 vs TPD-429 vs 413); org-level pools — keys don't multiply quota; client-side prompt budgets |
 | Cerebras | Treating as free Tier-1 | Disabled by default; $5 trial needs a card and expires in 30d; config-flagged, spend-breakered |
 | Discord | Self-bot/user-token shortcuts; token in code | Bot Gateway via discord.js; token from env only; alert queue survives Discord outages |
@@ -428,7 +428,7 @@ Curator/rules phase, alongside the geo/prize bucket logic.
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Oracle reclaim (VM deleted) | HIGH (hours + data gap) | Re-provision from rebuild script → restore PocketBase seed from Turso → verify pollers + tunnel + bot → post-mortem on which metric went idle |
+| Provider reclaim (VM deleted) | HIGH (hours + data gap) | Re-provision from rebuild script → restore latest PocketBase snapshot → verify pollers + tunnel + bot → post-mortem on which metric went idle |
 | Cerebras billing surprise | LOW–MEDIUM ($ + re-route) | Disable provider in config → dispute/close trial → re-balance ladder → add spend-breaker so it can't recur |
 | Groq daily-cap wall mid-day | MEDIUM (lost coverage) | Drain to next-tier models immediately → widen ladder / add providers → next-day retro on per-model budgets |
 | Shared-pool deadlock | MEDIUM | shed low-priority (pause Scout), let Curator drain → add gateway priority lanes permanently |
@@ -446,7 +446,7 @@ Curator/rules phase, alongside the geo/prize bucket logic.
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| Oracle reclaim + rebuild | Phase 1: Foundation (VM + PocketBase + Turso + tunnel) | Reclaim-metric dashboard green 7+ days; rebuild drill succeeds; external watchdog paging tested |
+| Provider reclaim + rebuild | Phase 1: Foundation (VM + PocketBase + tunnel) | Reclaim-metric dashboard green 7+ days; rebuild drill succeeds; external watchdog paging tested |
 | Secret hygiene | Phase 1 (before first credential) | Secret scan over history clean; redacting logger grep-verified; rotation runbook written |
 | Scheduler single-flight | Phase 1 (framework property) | Forced-overlap test shows skip + counter |
 | Tunnel supervision + dual-heartbeat | Phase 1 | Kill-cloudflared test: dashboard darks, pipelines continue, alerts queue |
@@ -466,7 +466,7 @@ Curator/rules phase, alongside the geo/prize bucket logic.
 
 ## Sources
 
-- Oracle Always Free documentation — idle reclaim rule (CPU p95 <20% AND network <20% AND memory mean <20% on A1, 7-day window; thresholds revised 10%→15%→20% historically) — HIGH confidence (official docs + community recomputation, Jul 2026)
+- Free-tier provider documentation — idle-reclaim rules (CPU, network, and memory thresholds vary by provider) — HIGH confidence (official docs + community reports, Jul 2026)
 - Groq rate-limits documentation via console.groq.com/docs/rate-limits and independent trackers (per-model RPM/RPD/TPM/TPD; 30 RPM; 6–8K TPM / 200–500K TPD free; 429 vs 413 semantics; org-level pooling; gpt-oss/Qwen 3.x free lineup post-2026 rotation) — HIGH confidence (official docs, verified Sep–Oct 2026)
 - Cerebras pricing page + free-tier trackers (always-free 1M/day ended Jul 2026; current $5 one-time 30-day trial, card required; 5 req/min trial envelope) — HIGH confidence (official pricing + multiple trackers, Sep 2026)
 - Discord support article "Automated User Accounts (Self-Bots)" — self-bots forbidden, account termination — HIGH confidence (official)

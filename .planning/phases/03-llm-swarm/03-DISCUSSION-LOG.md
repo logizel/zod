@@ -18,7 +18,7 @@
 | You decide | Agent picks the persistence approach (agent discretion). | |
 
 **User's choice:** agent_telemetry via PocketBase
-**Notes:** Recommended per the user's efficiency+requirements rule — it's the only option satisfying success criterion #4 (operator visibility via SSE telemetry) and restart survival on Oracle idle reclaim. In-memory rejected because it fails restart-survival and visibility requirements despite lower latency.
+**Notes:** Recommended per the user's efficiency+requirements rule — it's the only option satisfying success criterion #4 (operator visibility via SSE telemetry) and restart survival on provider idle reclaim. In-memory rejected because it fails restart-survival and visibility requirements despite lower latency.
 
 ---
 

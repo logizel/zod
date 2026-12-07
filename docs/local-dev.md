@@ -155,9 +155,9 @@ any failure):
 2. Root test suite (`pnpm test`)
 3. `@zod/dashboard-server` test suite
 4. `@zod/db-hot` scripts typecheck
-5. Every `infra/oracle/drills/*.sh` except `browser-soak.sh`, in `--local` mode
-6. `infra/oracle/rebuild.sh --dry-run`
-7. With `--soak` only: `infra/oracle/drills/browser-soak.sh --local`
+5. Every `infra/host/drills/*.sh` except `browser-soak.sh`, in `--local` mode
+6. `infra/host/rebuild.sh --dry-run`
+7. With `--soak` only: `infra/host/drills/browser-soak.sh --local`
 
 `pnpm verify:local` does not require the dev stack to be running.
 

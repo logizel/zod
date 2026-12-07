@@ -21,7 +21,6 @@ export const WATCHLIST: readonly VendorEntry[] = [
   { vendor: 'AWS Student Rewards', url: 'https://aws.amazon.com/education/awseducate/student-rewards/', mode: 'html' },
   { vendor: 'Microsoft Azure', url: 'https://azure.microsoft.com/en-us/free/students/', mode: 'html' },
   { vendor: 'GitHub Education', url: 'https://education.github.com/', mode: 'html' },
-  { vendor: 'Oracle', url: 'https://www.oracle.com/iaas/free/', mode: 'html' },
 ];
 
 /** Keywords that indicate a loot/credit/voucher/swag signal on a vendor page. */

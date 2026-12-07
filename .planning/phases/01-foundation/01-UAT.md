@@ -12,7 +12,7 @@ updated: 2026-10-15T18:05:00Z
 
 ## Tests
 
-### 1. Run the one-command rebuild on the real Oracle Ampere host per runbook.md
+### 1. Run the one-command rebuild on the real host per runbook.md
 expected: Working VM with PocketBase + Turso schemas restored, all supervised services active, tunnel pre-check green
 result: pass
 
@@ -25,7 +25,7 @@ expected: ss shows loopback-only PB bind with no public listeners; unauth shell 
 result: pass
 
 ### 4. Confirm live VM memory baseline holds 22-30% and the dead-man watchdog pages a real silence
-expected: Buffer holds the band on the Ampere host; stale heartbeats trigger a provider page
+expected: Buffer holds the band on the host; stale heartbeats trigger a provider page
 result: pass
 
 ### 5. Install the pre-commit framework and attempt a secret-bearing commit

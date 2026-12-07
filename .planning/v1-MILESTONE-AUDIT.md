@@ -71,8 +71,8 @@ security:
 | 1 | Env → hot/cold clients | `packages/config/src/env.ts`; `packages/db-hot/src/client.ts`; `packages/db-cold/src/client.ts` |
 | 2 | Logger → scheduler/registry | `packages/logger/src/index.ts`; `packages/scheduler/src/registry.ts` |
 | 3 | Registry → scheduler entry | `packages/scheduler/src/registry.ts`; `apps/scheduler/src/registry-start.ts` |
-| 4 | Hot schema → bootstrap/rebuild/drills | `packages/db-hot/src/schema.ts`; `packages/db-hot/scripts/bootstrap-pb.ts`; `infra/oracle/rebuild.sh` |
-| 5 | Backup → restore | `infra/pocketbase/backup.sh`; `infra/oracle/rebuild.sh` |
+| 4 | Hot schema → bootstrap/rebuild/drills | `packages/db-hot/src/schema.ts`; `packages/db-hot/scripts/bootstrap-pb.ts`; `infra/host/rebuild.sh` |
+| 5 | Backup → restore | `infra/pocketbase/backup.sh`; `infra/host/rebuild.sh` |
 | 6 | Dedup merger → orchestrator | `packages/dedup/src/merger.ts`; `packages/orchestrator/src/orchestrator.ts` |
 | 7 | Orchestrator → Discord router | `packages/orchestrator/src/orchestrator.ts`; `packages/discord-router/src/router-service.ts` |
 | 8 | Portal registry → scheduler live stores | `packages/discord-router/src/portals/jobs/index.ts`; `apps/scheduler/src/live-stores.ts` |

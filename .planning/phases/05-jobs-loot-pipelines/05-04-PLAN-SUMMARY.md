@@ -130,7 +130,7 @@ status: complete
 - Loot FAQ reader (`readLootRules`): 2-hop SSRF-guarded Link-Hopper resolution → sanitize facade → capped 8000 chars; null on any hop/fetch failure
 - `drainLootRow` named export — the drain loot branch, reused verbatim by the events divert path (zero duplicated logic)
 - Events rule pack (`buildEventsMessages`/`parseEventsVerdict`) + events branch: `resolveOfficialDomain` (2-hop) → 80/20 domain filter → `passesPrizeGate` → admit (Phase 4 bucket) | divert (perk_hint → `drainLootRow`) | `prize_below_threshold` tombstone
-- Vendor watchlist (`WATCHLIST` + `fetchAll`/`list`/`getLootCandidates`): CNCF/LF, AWS, Azure, GitHub Education, Oracle; html+rss modes; keyword signal layer; URL-deduped fan-out; never-throw entry isolation
+- Vendor watchlist (`WATCHLIST` + `fetchAll`/`list`/`getLootCandidates`): CNCF/LF, AWS, Azure, GitHub Education; html+rss modes; keyword signal layer; URL-deduped fan-out; never-throw entry isolation
 - `candidateSources['loot']` wired into live scheduler deps in `registry-start.ts`
 - `discord-router` exports added: `./link-hop`, `./prize-gate`, `./domain-filter`, `./portals/loot/*`
 

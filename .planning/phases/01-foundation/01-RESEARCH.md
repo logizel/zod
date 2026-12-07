@@ -1,8 +1,8 @@
 # Phase 01: Foundation - Research
 
 **Researched:** 2026-10-15
-**Domain:** Greenfield TS monorepo scaffold + PocketBase hot / Turso cold memory + Cloudflare Tunnel/Zero Trust shell + single-flight scheduler skeleton on Oracle ARM
-**Confidence:** HIGH (package APIs verified via Context7 + npm registry this session; MEDIUM on Cloudflare edge behavior via docs fetch; LOW/ASSUMED on Oracle VM specifics)
+**Domain:** Greenfield TS monorepo scaffold + PocketBase hot / Turso cold memory + Cloudflare Tunnel/Zero Trust shell + single-flight scheduler skeleton on project VM
+**Confidence:** HIGH (package APIs verified via Context7 + npm registry this session; MEDIUM on Cloudflare edge behavior via docs fetch; LOW/ASSUMED on host VM specifics)
 
 ## Summary
 
@@ -65,7 +65,7 @@ None — discussion stayed within phase scope. No scope creep raised; no todos f
 | MEM-01 | Hot PocketBase `opportunities` collection stores fingerprint_hash, pipeline, bucket_channel, status, prize, links, deadlines, reminders, bookmark, audit_summary | PB server v0.35.0 ARM64 asset verified; SDK `^0.28.0` + `AsyncAuthStore` + `global.EventSource` patterns verified; full 5-collection schema + GC-ready fields prescribed below |
 | MEM-02 | Hot `agent_telemetry` ring streams slot/provider/model/step/url/status over SSE with 24h retention | PB realtime `subscribe()` is the native SSE source; ring = capped collection + purge-by-age (GC lands Phase 7, columns/indexes land now per D-15) |
 | MEM-03 | Cold Turso `tombstone_ledger` (url_hash PK, fingerprint, terminal status) checked pre-scrape in <5ms, never deleted | `@libsql/client@^0.18.0` `createClient({url, authToken})` remote-only verified; hash-PK point-lookup DDL + `batch()` patterns below; <5ms = localhost PB + single-row remote lookup, measured in drill |
-| OPS-01 | Oracle VM holds 22–30% baseline RAM via 2.5GB cache buffer; single shared browser capped at 2–3 tabs, media off | Buffer + watchdog + rebuild runbook prescribed; browser cap is a Phase 2 package — Phase 1 only reserves the constraint (no browser code per D-04) |
+| OPS-01 | host VM holds 22–30% baseline RAM via 2.5GB cache buffer; single shared browser capped at 2–3 tabs, media off | Buffer + watchdog + rebuild runbook prescribed; browser cap is a Phase 2 package — Phase 1 only reserves the constraint (no browser code per D-04) |
 
 ## Project Constraints (from AGENTS.md)
 
@@ -80,14 +80,14 @@ Greenfield repo (no `src/`, `apps/`, `packages/` yet) — AGENTS.md stack sectio
 
 | Capability | Primary Tier | Secondary Tier | Rationale |
 |------------|-------------|----------------|-----------|
-| Monorepo scaffold + scheduler process | Oracle VM (API/Backend tier — Node 22) | — | Single Node process owns all cron jobs; no other runtime exists in v1 |
-| Hot memory (PB server + SDK clients) | Oracle VM (Database tier, localhost-only) | — | SQLite-WAL single binary; hot ops must be localhost-latency; never publicly bound |
+| Monorepo scaffold + scheduler process | host VM (API/Backend tier — Node 22) | — | Single Node process owns all cron jobs; no other runtime exists in v1 |
+| Hot memory (PB server + SDK clients) | host VM (Database tier, localhost-only) | — | SQLite-WAL single binary; hot ops must be localhost-latency; never publicly bound |
 | Cold ledger (Turso) | External SaaS (Database tier, off-VM) | — | Survival across VM reclaim depends on state living outside the VM |
-| Tunnel ingress (`cloudflared`) | Oracle VM (Egress agent, outbound-only) | Cloudflare edge | Outbound QUIC (port 7844) from VM → edge; Oracle firewall keeps zero inbound ports |
+| Tunnel ingress (`cloudflared`) | host VM (Egress agent, outbound-only) | Cloudflare edge | Outbound QUIC (port 7844) from VM → edge; host firewall keeps zero inbound ports |
 | Owner-only gate (Access policy) | Cloudflare edge (Zero Trust) | — | Reject-before-render must happen at the edge, not in app code (no app-auth to write or bypass) |
 | Static dashboard shell | Cloudflare Pages (CDN/Static) | — | Phase 1 shell is static only; no VM compute serves it (SSE passthrough is Phase 7) |
-| Scheduler cadence + overlap guard | Oracle VM (scheduler module) | — | `noOverlap` + jitter + duration metrics are framework properties of the single scheduler module |
-| Reclaim defense (RAM buffer + watchdog) | Oracle VM (OS process) + external monitor | — | Buffer holds the reclaim metric; watchdog must live off-VM to observe VM death |
+| Scheduler cadence + overlap guard | host VM (scheduler module) | — | `noOverlap` + jitter + duration metrics are framework properties of the single scheduler module |
+| Reclaim defense (RAM buffer + watchdog) | host VM (OS process) + external monitor | — | Buffer holds the reclaim metric; watchdog must live off-VM to observe VM death |
 | Secrets (env, pre-commit scan, redaction) | Repo + VM env (build/deploy tier) | — | Hygiene must precede the first real credential; history rewrites are the cost of lateness |
 
 ## Standard Stack
@@ -183,7 +183,7 @@ Legitimacy gate run via `gsd_run query package-legitimacy check --ecosystem npm`
                     shell   │             │
                             ▼             │
 ┌──────────────────────────────────────────────────────┐
-│ Oracle ARM VM (closed firewall, 0 inbound ports)      │
+│ Linux VM (closed firewall, 0 inbound ports)      │
 │                                                      │
 │  scheduler (node, tsc emit, systemd restart=always)  │
 │  ┌──────────────────────────────────────────────┐    │
@@ -206,7 +206,7 @@ Legitimacy gate run via `gsd_run query package-legitimacy check --ecosystem npm`
          │ sqlite3 .backup nightly ──► object storage (agent's discretion)
 ```
 
-File-to-implementation mapping: `apps/scheduler` (entrypoint + registry), `packages/config` (env schema, cadences), `packages/logger` (pino base + redact), `packages/db-hot` (PB client, schemas-as-code, drills), `packages/db-cold` (Turso client, DDL, drills), `packages/dedup` (fingerprint fn — pure, unit-tested), `infra/` (cloudflared config + systemd units, oracle runbook, rebuild script), `apps/dashboard` (static shell for Pages deploy).
+File-to-implementation mapping: `apps/scheduler` (entrypoint + registry), `packages/config` (env schema, cadences), `packages/logger` (pino base + redact), `packages/db-hot` (PB client, schemas-as-code, drills), `packages/db-cold` (Turso client, DDL, drills), `packages/dedup` (fingerprint fn — pure, unit-tested), `infra/` (cloudflared config + systemd units, host runbook, rebuild script), `apps/dashboard` (static shell for Pages deploy).
 
 ### Recommended Project Structure
 
@@ -233,7 +233,7 @@ zod/
 └── infra/
     ├── cloudflared/      # config.yml, systemd unit (cloudflared + app units)
     ├── pocketbase/       # backup script (sqlite3 .backup), restore notes
-    └── oracle/           # rebuild.sh (one command), firewall notes, runbook.md
+    └── host/           # rebuild.sh (one command), firewall notes, runbook.md
 ```
 
 ### Pattern 1: Single scheduler module with named, instrumented jobs
@@ -328,7 +328,7 @@ await pb.collection('_superusers').authWithPassword(env.PB_SERVICE_EMAIL, env.PB
 
 ### Pattern 5: Turso remote-only client + ledger DDL with hash-PK point lookups
 **What:** `createClient({url, authToken})` only — no `file:`/`syncUrl` (D-11). `tombstone_ledger` keyed on `url_hash TEXT PRIMARY KEY` so the pre-scrape check is a single-row `SELECT`, never a scan (PITFALLS Pitfall 11). DDL applied idempotently from a checked-in `.sql` file by the rebuild script.
-**When to use:** `packages/db-cold` client + `infra/oracle/rebuild.sh`.
+**When to use:** `packages/db-cold` client + `infra/host/rebuild.sh`.
 **Example:**
 ```typescript
 // Source: Context7 /tursodatabase/turso-docs (createClient, execute DDL + parameterized queries)
@@ -397,7 +397,7 @@ await turso.batch([
 **Warning signs:** `TS2307` on `'eventsource'`; `EventSource is not a constructor` at runtime.
 
 ### Pitfall 4: PocketBase reachable beyond localhost
-**What goes wrong:** Default PB serves on all interfaces; combined with any Oracle security-list slip, the admin UI + data are internet-facing with only password auth.
+**What goes wrong:** Default PB serves on all interfaces; combined with any provider firewall slip, the admin UI + data are internet-facing with only password auth.
 **Why it happens:** Tutorials run `--http=0.0.0.0:8090` for Docker convenience and the flag gets copied to the VM unit file.
 **How to avoid:** Unit file hardcodes `--http=127.0.0.1:8090`; port-scan drill (D-18) asserts nothing listens publicly; Access policy never fronts PB directly in Phase 1.
 **Warning signs:** `ss -tlnp` shows `*:8090` instead of `127.0.0.1:8090`.
@@ -409,7 +409,7 @@ await turso.batch([
 **Warning signs:** `journalctl -u cloudflared` shows "no tunnel UUID" / missing credentials file.
 
 ### Pitfall 6: Downloading the wrong PB architecture
-**What goes wrong:** `linux_amd64` binary on the Ampere (ARM) VM → `exec format error`; provisioning looks green until the PB unit first starts.
+**What goes wrong:** `linux_amd64` binary on an ARM VM → `exec format error`; provisioning looks green until the PB unit first starts.
 **Why it happens:** Copy-paste from x86 tutorials; filename differs by one token.
 **How to avoid:** Rebuild script downloads `pocketbase_<ver>_linux_arm64.zip` (asset name verified to exist for v0.35.0 [CITED: release assets API]) + verifies against `checksums.txt`; assert `uname -m` == `aarch64` before download.
 **Warning signs:** `cannot execute binary file` in `journalctl -u pocketbase`.
@@ -502,7 +502,7 @@ sqlite3 /vol/pb_data/data.db ".backup main /vol/backups/pb-$(date +%F).db"
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | Oracle Always Free shape is Ampere A1 (4 OCPU/24GB max) + attached block volume for `pb_data`; 2.5GB buffer ≈ 22–30% of a ~8–12GB instance | Arch map / Pitfalls | MEDIUM — if the instance is smaller, the buffer starves the scheduler; planner must size buffer from actual `free -m` at provisioning and assert ≥22% with margin |
+| A1 | Host shape (x86_64 or aarch64) + attached volume for `pb_data` | Arch map / Pitfalls | MEDIUM — if the instance is smaller, the buffer starves the scheduler; planner must size buffer from actual `free -m` at provisioning and assert ≥22% with margin |
 | A2 | Outbound QUIC UDP/7844 is reachable from the VM (tunnel pre-check passes) | Standard Stack | MEDIUM — if blocked, tunnel never establishes; mitigation: `cloudflared` falls back to QUIC-over-HTTPS automatically, but planner must include the connectivity pre-check step |
 | A3 | Turso free tier (5GB / 500M reads / 10M writes) comfortably fits tombstone + taste volume in v1 | Patterns | LOW — writes are batched and rare in Phase 1; burn-rate gauge lands Phase 7 |
 | A4 | `turso` CLI + apt `cloudflare-main` repo support `linux/arm64` | Env availability | LOW — both publish ARM artifacts, but planner must assert arch in rebuild script rather than assume |
@@ -536,12 +536,12 @@ sqlite3 /vol/pb_data/data.db ".backup main /vol/backups/pb-$(date +%F).db"
 | Docker | optional (gitleaks alt, future Crawl4AI) | ✓ | present | Not required Phase 1 |
 | `nmap`/port-scan | D-18 verify step | ✗ | — | Fallback: `ss -tlnp` + loopback-vs-public assertion script (better: asserts binding, not just closed ports) |
 | `gitleaks` | D-28 pre-commit + history drill | ✗ | v8.x [CITED: GitHub] | Fetch `linux_arm64` binary in rebuild/dev-setup script; pre-commit framework optional |
-| Oracle VM (aarch64) | everything | ✗ (local: x86_64 CachyOS) | — | All arch-sensitive steps (PB `linux_arm64` zip, apt arm64) assert `uname -m` in rebuild.sh |
+| host VM (aarch64) | everything | ✗ (local: x86_64 CachyOS) | — | All arch-sensitive steps (PB `linux_arm64` zip, apt arm64) assert `uname -m` in rebuild.sh |
 | Turso account + DB | MEM-03 | unknown | — | Planner's first infra task: `turso db create` + token; secrets to env only |
 | Cloudflare account + domain | tunnel + Pages + Access | unknown | — | Owner prerequisite; planner must list as Day-0 checklist with the Access email rule |
 
 **Missing dependencies with no fallback:**
-- Oracle VM access, Turso account, Cloudflare account/domain — planner must treat these as Day-0 owner prerequisites; nothing else in the phase can be proven without them.
+- host VM access, Turso account, Cloudflare account/domain — planner must treat these as Day-0 owner prerequisites; nothing else in the phase can be proven without them.
 
 **Missing dependencies with fallback:**
 - Port scanner → `ss`-based bind assertion; gitleaks → binary fetch in setup script; Node 22 → version manager on VM.
@@ -563,8 +563,8 @@ sqlite3 /vol/pb_data/data.db ".backup main /vol/backups/pb-$(date +%F).db"
 | MEM-03 | fingerprint stable + two-tier check hits hot then cold; tombstone PK point-lookup | unit + integration | `pnpm vitest run packages/dedup` / `packages/db-cold` (Turso needs test DB) | ❌ Wave 0 |
 | OPS-01 | no overlapping ticks (forced-overlap skip + counter); stub durations recorded | unit (drill harness) | `pnpm vitest run packages/scheduler` | ❌ Wave 0 |
 | D-06 | env gate throws on missing secret; logger redacts secret paths | unit | `pnpm vitest run packages/config packages/logger` | ❌ Wave 0 |
-| D-18/D-20 | zero public listeners; unauth UI+SSE rejected at edge | script drill (not vitest) | `bash infra/oracle/drills/port-scan.sh`, `edge-reject.sh` | ❌ Wave 0 |
-| D-16/D-26 | wipe-restore drill + one-command rebuild | script drill (not vitest) | `bash infra/oracle/drills/wipe-restore.sh`, `rebuild.sh` | ❌ Wave 0 |
+| D-18/D-20 | zero public listeners; unauth UI+SSE rejected at edge | script drill (not vitest) | `bash infra/host/drills/port-scan.sh`, `edge-reject.sh` | ❌ Wave 0 |
+| D-16/D-26 | wipe-restore drill + one-command rebuild | script drill (not vitest) | `bash infra/host/drills/wipe-restore.sh`, `rebuild.sh` | ❌ Wave 0 |
 
 ### Sampling Rate
 - **Per task commit:** `pnpm vitest run --project unit`
@@ -577,7 +577,7 @@ sqlite3 /vol/pb_data/data.db ".backup main /vol/backups/pb-$(date +%F).db"
 - [ ] `packages/config/src/env.test.ts` — missing-secret throws; defaults apply
 - [ ] `packages/logger/src/redact.test.ts` — secret paths censored, non-secrets pass through
 - [ ] `packages/scheduler/src/overlap.test.ts` — forced-overlap skip + `execution:overlap` counter
-- [ ] `infra/oracle/drills/*.sh` — port-scan, edge-reject, wipe-restore harnesses
+- [ ] `infra/host/drills/*.sh` — port-scan, edge-reject, wipe-restore harnesses
 - [ ] Ephemeral PB (local binary) + Turso test DB for integration tests — decide in planning (local PB binary vs. `pocketbase` npm test helper)
 
 ## Security Domain
@@ -624,13 +624,13 @@ ASVS Level 1 (`security_enforcement: true`, `security_asvs_level: 1` in config).
 - https://pnpm.io/workspaces — `pnpm-workspace.yaml`, `workspace:` protocol, `saveWorkspaceProtocol`
 
 ### Tertiary (LOW confidence → [ASSUMED])
-- Oracle Ampere shape/sizing, QUIC reachability, Turso quota headroom, watchdog/backup-vendor picks — see Assumptions Log; all planner-verifiable at provisioning
+- Host shape/sizing, QUIC reachability, Turso quota headroom, watchdog/backup-vendor picks — see Assumptions Log; all planner-verifiable at provisioning
 
 ## Metadata
 
 **Confidence breakdown:**
 - Standard stack: HIGH — every Phase 1 package API verified via Context7 docs + registry versions + legitimacy gate this session
-- Architecture: MEDIUM — monorepo/scheduler/memory patterns verified at the SDK level; VM-side specifics (Oracle shapes, QUIC egress) assumed pending provisioning
+- Architecture: MEDIUM — monorepo/scheduler/memory patterns verified at the SDK level; VM-side specifics (host shapes, QUIC egress) assumed pending provisioning
 - Pitfalls: HIGH — each pitfall grounded in an observed fact (EALLOWGIT refusal, unresolvable pins, ESM flip, sudo-HOME docs, Everyone-misconfig docs)
 
 **Research date:** 2026-10-15

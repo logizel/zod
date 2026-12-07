@@ -2,8 +2,8 @@
 # Port-scan drill (D-18; T-1-12): zero open inbound ports, tunnel only ingress.
 #
 # Usage:
-#   infra/oracle/drills/port-scan.sh --local   # config-lint + best-effort ss check (no cloud accounts)
-#   infra/oracle/drills/port-scan.sh           # live on the VM: loopback bind REQUIRED
+#   infra/host/drills/port-scan.sh --local   # config-lint + best-effort ss check (no cloud accounts)
+#   infra/host/drills/port-scan.sh           # live on the VM: loopback bind REQUIRED
 #
 # Asserts the socket table shows the hot database on loopback
 # (127.0.0.1:8090, exactly as the supervised unit declares) and no public

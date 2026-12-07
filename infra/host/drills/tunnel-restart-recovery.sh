@@ -2,8 +2,8 @@
 # tunnel-restart-recovery drill (D-16, D-08; Pitfall 13): tunnel recovery + alert drain.
 #
 # Usage:
-#   infra/oracle/drills/tunnel-restart-recovery.sh --local   # config-lint mode (credentials absent)
-#   infra/oracle/drills/tunnel-restart-recovery.sh           # live: DASHBOARD_URL required
+#   infra/host/drills/tunnel-restart-recovery.sh --local   # config-lint mode (credentials absent)
+#   infra/host/drills/tunnel-restart-recovery.sh           # live: DASHBOARD_URL required
 #
 # --local proves the PRECONDITIONS of tunnel recovery without cloud accounts:
 # cloudflared and dashboard services restart automatically (Restart=always), the

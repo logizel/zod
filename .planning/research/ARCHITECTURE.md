@@ -66,7 +66,7 @@ Standard practice for autonomous scraper/verifier/router systems is a **layered 
 | Deep-Auditor + Chief Curator | Apply domain rule packs (event/job/loot); output structured verdict + routing target | LLM call with rule-pack system prompt; JSON-schema output; Curator is final gate, can veto |
 | PocketBase hot store | `opportunities` (canonical records), `agent_telemetry` (append-only ring, capped), scratchpad; SSE source for dashboard | PB single binary, SQLite WAL, local disk; JS SDK `subscribe("*")` with filters |
 | Turso cold store | `tombstone_ledger` (permanent fingerprints of rejected/routed/expired) + `taste_rules` (learned preferences); survives VM rebuild | libsql client; batched writes (not per-item); read on boot to warm dedup cache |
-| Midnight GC | Purge expired scratchpad + trim telemetry ring; reconcile PB tombstones → Turso; hold Oracle RAM 22–30% | Cron 00:00; delete-where-expired; telemetry cap (e.g. keep last N per agent) |
+| Midnight GC | Purge expired scratchpad + trim telemetry ring; reconcile PB tombstones → Turso; hold memory inside the host budget | Cron 00:00; delete-where-expired; telemetry cap (e.g. keep last N per agent) |
 | Discord router/formatter | Map verdict→1 of 10 channels; compact audit-card embeds (title ≤256, ≤25 fields); deadline reminders; bookmark reactions; taste-vote ingestion from #🧠-bot-training-chat | discord.js v14; GatewayIntentBits Guilds/GuildMessages/GuildMessageReactions + Partials Message/Channel/Reaction; native Gateway relay for #announcements, never self-bot |
 | SSE dashboard | Read-only: rolling agent slots, 2D pool-health grid, opportunity/audit boards; subscribes PB SSE server-side, pushes to browser | Small server (same VM) proxying PB realtime; Zero Trust gate in front covers SSE too |
 | cloudflared tunnel | Outbound-only link VM→Cloudflare edge; zero inbound ports; Zero Trust Access owner-only policy | `cloudflared` daemon + tunnel UUID; firewall blocks all inbound |
@@ -92,7 +92,7 @@ src/
 │   └── gc.ts             # midnight purge + reconcile
 ├── discord/              # router (verdict→channel), formatter (audit cards), reactions
 ├── dashboard/            # SSE proxy + read-only boards API
-└── infra/                # cloudflared config, Oracle setup, Zero Trust notes
+└── infra/                # cloudflared config, host setup, Zero Trust notes
 ```
 
 ### Structure Rationale
@@ -123,7 +123,7 @@ await scratchpad.transition(id, "STEP_3", {
 ### Pattern 2: Shared-browser semaphore queue
 
 **What:** One `chromium.launch()`, one FIFO queue, concurrency 2 (3 burst). Each job: new isolated context → goto with timeout → content → close context. Media (images/fonts) disabled at context level.
-**When to use:** Mandatory under the 1-instance / 2–3-tab constraint and Oracle ARM RAM budget.
+**When to use:** Mandatory under the 1-instance / 2–3-tab constraint and VM RAM budget.
 **Trade-offs:** + bounded RAM, cookie isolation per job (X/LI sessions don't leak). − throughput cap; slow sources head-of-line-block (mitigate: per-pipeline sub-queues or priority for Deep-Auditor over Scout).
 
 **Example:**
@@ -199,7 +199,7 @@ agent_telemetry ring (PB, capped, SSE → dashboard slots/health grid)
 |-------|--------------------------|
 | 0–3 pipelines (now) | Monolith single process is correct; in-process queues, one browser, one PB. Do not split. |
 | +sources / +volume | First split: separate browser-queue workers per pipeline priority; then separate auditor concurrency via router buckets. PB still fine (local SQLite WAL handles this volume easily). |
-| Beyond free tier | Only then: PB→Postgres, queue→Redis/BullMQ, multi-VM. Not on roadmap until Oracle ARM saturates. |
+| Beyond free tier | Only then: PB→Postgres, queue→Redis/BullMQ, multi-VM. Not on roadmap until the VM saturates. |
 
 ### Scaling Priorities
 
@@ -232,7 +232,7 @@ agent_telemetry ring (PB, capped, SSE → dashboard slots/health grid)
 **Why it's wrong:** Breaks single-writer audit trail; taste learns from reactions/votes, not edits.
 **Do this instead:** v1 dashboard strictly read-only over SSE; all learning flows through Discord reactions + training chat.
 
-### Anti-Pattern 5: Inbound ports on Oracle
+### Anti-Pattern 5: Inbound ports on the host
 
 **What people do:** Open 3000/8080 in the security list for the dashboard.
 **Why it's wrong:** Exposes origin; scanners find it within hours.

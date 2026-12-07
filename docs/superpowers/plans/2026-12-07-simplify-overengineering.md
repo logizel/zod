@@ -79,7 +79,7 @@
 
 - [x] Delete `computeBufferHoldMiB`, `gateway-entry.ts`, and `GITHUB_TOKEN`.
 - [x] Extract `authorizeApi` into `auth.ts`; fail closed for non-loopback requests without `cf-ray`; add tests.
-- [x] Update `README.md`, `docs/local-dev.md`, `infra/oracle/runbook.md`, `infra/cloudflared/config.yml`, `.planning/STACK.md`, `.env.example`.
+- [x] Update `README.md`, `docs/local-dev.md`, `infra/host/runbook.md`, `infra/cloudflared/config.yml`, `.planning/STACK.md`, `.env.example`.
 - [x] Remove Cloudflare Pages from the deployment story.
 
 **Verify:** `pnpm exec vitest run apps/dashboard-server packages/config`

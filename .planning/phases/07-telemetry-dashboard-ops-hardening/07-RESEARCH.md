@@ -49,7 +49,7 @@
 
 | ID | Description | Research Support |
 |----|-------------|------------------|
-| DSH-01 | Cloudflare Zero Trust gate rejects unauthenticated requests before any UI or SSE stream renders; dashboard is read-only v1 | Security Domain section; edge gate proven by edge-reject.sh drill pattern [VERIFIED: infra/oracle/drills/edge-reject.sh:52-65] |
+| DSH-01 | Cloudflare Zero Trust gate rejects unauthenticated requests before any UI or SSE stream renders; dashboard is read-only v1 | Security Domain section; edge gate proven by edge-reject.sh drill pattern [VERIFIED: infra/host/drills/edge-reject.sh:52-65] |
 | DSH-02 | Top panel shows rolling agent slots (provider/model reel + micro-step ticker incl. 429 baton-pass) live from PocketBase SSE | SSE single shared event bus + PB subscribe pattern [CITED: Architecture §Egress Layer] |
 | DSH-03 | Middle panel shows 2D pool health grid (READY/ACTIVE/60s-COOLDOWN/DAILY-CAP per provider-model bucket) | BucketState enum [VERIFIED: packages/llm/src/bucket.ts:5-10] |
 | DSH-04 | Bottom panel shows filterable read-only boards (Events Local/Travel/Online, TBA queue, Jobs Sys vs General, Loot, live audit & rejection log) served via cloudflared tunnel with zero open inbound ports | Tunnel route localhost:3000 [VERIFIED: infra/cloudflared/config.yml:21-22] |
@@ -62,7 +62,7 @@ Phase 07 delivers a locked read-only telemetry dashboard that survives tunnel an
 
 Live data flows through a single shared PocketBase realtime subscription on the VM, with coalesced pushes every ~3–5s (D-06), a ~15s heartbeat with amber staleness banner (D-07), and client-side exponential backoff + jitter reconnect capped at ~2 concurrent streams (D-08). The top panel shows rolling agent slots with micro-step ticker including 429 baton-passes (DSH-02); the middle panel shows the 2D pool health grid (READY/ACTIVE/60s-COOLDOWN/DAILY-CAP per provider-model bucket) (DSH-03); the bottom panel shows tabbed, filterable read-only boards via hybrid SSE-live + GET-snapshot (D-03, DSH-04).
 
-MEM-05 is implemented as an idempotent midnight GC (IST + jitter) registered through the single scheduler registry, purging only heavy-text columns (description_raw, detail) at 24h-after-end_date / 48h-after-rejection while retaining tombstones and taste rules (D-13, D-14). GC emits a telemetry event with counts and alerts if it hasn't succeeded in 25h. Kill-tests (kill-cloudflared.sh, gc-verify.sh, tunnel-restart-recovery.sh) live under infra/oracle/drills/ and follow the proven edge-reject.sh drill pattern (D-16).
+MEM-05 is implemented as an idempotent midnight GC (IST + jitter) registered through the single scheduler registry, purging only heavy-text columns (description_raw, detail) at 24h-after-end_date / 48h-after-rejection while retaining tombstones and taste rules (D-13, D-14). GC emits a telemetry event with counts and alerts if it hasn't succeeded in 25h. Kill-tests (kill-cloudflared.sh, gc-verify.sh, tunnel-restart-recovery.sh) live under infra/host/drills/ and follow the proven edge-reject.sh drill pattern (D-16).
 
 **Primary recommendation:** Build the stream server as a new workspace app (@zod/dashboard-server) using Node built-in http + existing verified deps (pocketbase JS SDK, eventsource, pino, zod); register GC cron via packages/scheduler/src/registry.ts following the noOverlap + Asia/Kolkata + jitter pattern; add drill scripts mirroring edge-reject.sh structure.
 
@@ -152,7 +152,7 @@ All packages above are workspace dependencies already installed and verified. If
 │                          CLOUDFLARE EDGE                                     │
 │  - Zero Trust Access policy (single policy, both hostnames)                  │
 │  - cloudflared tunnel: dashboard hostname → http://localhost:3000            │
-│  - Zero inbound ports on Oracle VM                                           │
+│  - Zero inbound ports on host VM                                           │
 └──────────────────┬──────────────────────────────────────────────────────────┘
                    │ Tunnel (outbound-only)
                    ▼
@@ -201,7 +201,7 @@ apps/dashboard-server/
 └── tsconfig.json
 infra/cloudflared/
 ├── dashboard.service     # New systemd unit (restart=always, follows existing template)
-infra/oracle/drills/
+infra/host/drills/
 ├── kill-cloudflared.sh   # Assert pipelines keep running + dashboard-only outage
 ├── gc-verify.sh          # Assert purge on schedule; tombstones + taste rules survive
 └── tunnel-restart-recovery.sh  # Assert tunnel recovery + alert drain
@@ -282,7 +282,7 @@ infra/oracle/drills/
 
 **What goes wrong (two faces):**
 - **Fan-out load:** Rolling agent slots over PB SSE seem cheap until reconnect storms (tunnel flap → all clients reconnect → full state replays) or the owner leaves the dashboard open in multiple tabs. Each SSE stream costs memory; unbounded streams on a box defending reclaim margins is real load.
-- **Tunnel disconnects:** cloudflared drops (network flap, process death, Oracle maintenance). The dashboard goes dark. Tunnel death must be a dashboard-only outage, never a pipeline outage — pipelines must have zero runtime dependency on the tunnel, dashboard, or Discord availability.
+- **Tunnel disconnects:** cloudflared drops (network flap, process death, provider maintenance). The dashboard goes dark. Tunnel death must be a dashboard-only outage, never a pipeline outage — pipelines must have zero runtime dependency on the tunnel, dashboard, or Discord availability.
 
 **Why it happens:** SSE is "just an HTTP response" in dev; in production it's a stateful connection per viewer with replay semantics. Tunnels treated as set-and-forget.
 
@@ -496,7 +496,7 @@ All assumptions are discretion items from CONTEXT.md and require planner confirm
 **Missing dependencies with no fallback:** none
 **Missing dependencies with fallback:** none
 
-All external dependencies are already provisioned from Phase 1 (Oracle VM, PocketBase, Turso, cloudflared, Zero Trust, Discord).
+All external dependencies are already provisioned from Phase 1 (host VM, PocketBase, Turso, cloudflared, Zero Trust, Discord).
 
 ## Validation Architecture
 
@@ -515,11 +515,11 @@ All external dependencies are already provisioned from Phase 1 (Oracle VM, Pocke
 
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
 |--------|----------|-----------|-------------------|--------------|
-| DSH-01 | Zero Trust rejects unauth UI + SSE before render | Integration (drill) | `infra/oracle/drills/edge-reject.sh --local` | ✅ exists |
+| DSH-01 | Zero Trust rejects unauth UI + SSE before render | Integration (drill) | `infra/host/drills/edge-reject.sh --local` | ✅ exists |
 | DSH-02 | Rolling agent slots live from PB SSE | Unit (stream server) | `pnpm vitest run apps/dashboard-server/src/sse.test.ts` | ❌ Wave 0 |
 | DSH-03 | 2D pool health grid (READY/ACTIVE/60s-COOLDOWN/DAILY-CAP) | Unit (bucket states) | `pnpm vitest run packages/llm/src/bucket.test.ts` | ❌ Wave 0 |
-| DSH-04 | Filterable read-only boards via tunnel | Integration (drill + e2e) | `infra/oracle/drills/tunnel-restart-recovery.sh` | ❌ Wave 0 |
-| MEM-05 | Midnight GC purges heavy text; retains tombstones | Unit + drill | `pnpm vitest run packages/db-hot/src/telemetry.test.ts` + `infra/oracle/drills/gc-verify.sh` | ❌ Wave 0 |
+| DSH-04 | Filterable read-only boards via tunnel | Integration (drill + e2e) | `infra/host/drills/tunnel-restart-recovery.sh` | ❌ Wave 0 |
+| MEM-05 | Midnight GC purges heavy text; retains tombstones | Unit + drill | `pnpm vitest run packages/db-hot/src/telemetry.test.ts` + `infra/host/drills/gc-verify.sh` | ❌ Wave 0 |
 
 ### Sampling Rate
 
@@ -532,9 +532,9 @@ All external dependencies are already provisioned from Phase 1 (Oracle VM, Pocke
 - [ ] `apps/dashboard-server/src/sse.test.ts` — covers DSH-02 (SSE stream + fan-out)
 - [ ] `apps/dashboard-server/src/boards.test.ts` — covers DSH-04 (GET snapshot + filters)
 - [ ] `apps/dashboard-server/src/gc.test.ts` — covers MEM-05 (isTelemetryExpired purge logic)
-- [ ] `infra/oracle/drills/kill-cloudflared.sh` — covers DSH-01/D-08 (tunnel death = dashboard-only)
-- [ ] `infra/oracle/drills/gc-verify.sh` — covers MEM-05/D-14 (GC on schedule + tombstones survive)
-- [ ] `infra/oracle/drills/tunnel-restart-recovery.sh` — covers DSH-04/D-08 (tunnel recovery)
+- [ ] `infra/host/drills/kill-cloudflared.sh` — covers DSH-01/D-08 (tunnel death = dashboard-only)
+- [ ] `infra/host/drills/gc-verify.sh` — covers MEM-05/D-14 (GC on schedule + tombstones survive)
+- [ ] `infra/host/drills/tunnel-restart-recovery.sh` — covers DSH-04/D-08 (tunnel recovery)
 - [ ] Framework install: none (zero new npm deps per D-02)
 
 ## Security Domain
@@ -581,7 +581,7 @@ All external dependencies are already provisioned from Phase 1 (Oracle VM, Pocke
 - `infra/cloudflared/pocketbase.service` — loopback-only 127.0.0.1:8090 (read this session)
 - `infra/cloudflared/scheduler.service` — systemd unit template pattern (read this session)
 - `apps/dashboard/index.html` — static Phase 1 shell, no live-data wiring (read this session)
-- `infra/oracle/drills/edge-reject.sh` — drill pattern: local config-lint + live reject-before-render (read this session)
+- `infra/host/drills/edge-reject.sh` — drill pattern: local config-lint + live reject-before-render (read this session)
 - `AGENTS.md` — Technology Stack + Constraints (read this session)
 - `.planning/REQUIREMENTS.md` — DSH-01..04, MEM-05 (read this session)
 - `.planning/phases/07-telemetry-dashboard-ops-hardening/07-CONTEXT.md` — D-01..D-16 locked decisions (read this session)
@@ -603,7 +603,7 @@ All external dependencies are already provisioned from Phase 1 (Oracle VM, Pocke
 **Confidence breakdown:**
 - Standard stack: HIGH — all packages verified in Phase 01 via Context7 + AGENTS.md; no new packages introduced
 - Architecture: HIGH — all patterns follow established project conventions; locked decisions D-01..D-16 constrain scope
-- Pitfalls: HIGH — Pitfall 11/13/14 verified against official docs (Oracle reclaim, Turso quotas, Discord self-bot) in PITFALLS.md
+- Pitfalls: HIGH — Pitfall 11/13/14 verified against official docs (provider reclaim, Turso quotas, Discord self-bot) in PITFALLS.md
 - Code examples: MEDIUM — SSE server skeleton follows project patterns but exact schema field names are discretion items
 
 **Research date:** 2026-10-17

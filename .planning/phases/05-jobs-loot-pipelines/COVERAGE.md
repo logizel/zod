@@ -13,7 +13,7 @@
 | Cutshort listing pages (server-rendered) | INTEGRATE | D-01 aggregator; server-rendered scrape through the shared browser queue; pagination bounded per poll |
 | Cuvette listing/detail pages | INTEGRATE | D-01 aggregator; public detail pages per research A2 with browser-mode fallback if surfaces degrade for logged-out pollers |
 | startup.jobs feed (XML/RSS) | INTEGRATE | Research aggregator alternate; dependency-free parse (native fetch + cheerio xmlMode) |
-| Vendor pages — CNCF/LF, AWS Student Rewards, MS/Azure, GitHub Education, Oracle | INTEGRATE | D-12 curated watchlist; config-driven URL + parser mode per entry, polled at low cadence (research A5) |
+| Vendor pages — CNCF/LF, AWS Student Rewards, MS/Azure, GitHub Education | INTEGRATE | D-12 curated watchlist; config-driven URL + parser mode per entry, polled at low cadence (research A5) |
 | Jina Reader API (r.jina.ai) | INTEGRATE | Existing Phase 2 fetch facade path for non-JSON detail pages (fallback remains the shared browser) |
 | LLM vendors — Groq, GitHub Models, SambaNova, Mistral, Z.ai, NVIDIA, OpenRouter | INTEGRATE | Existing LlmRouter ladder, now actually driven for STEP_2 audits by the new orchestrator drain |
 | Discord API — bot Gateway, channel resolution, embed posting | INTEGRATE | Existing router-service; env-configured channel IDs canonical for the three new channels (jobs sys/cloud, jobs general, loot) |

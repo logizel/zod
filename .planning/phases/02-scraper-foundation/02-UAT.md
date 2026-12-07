@@ -28,7 +28,7 @@ expected: `pnpm vitest run packages/scout` succeeds (5 tests) — rejects past-d
 result: pass
 
 ### 4. Browser soak local mode
-expected: `bash infra/oracle/drills/browser-soak.sh --local` exits 0 with PASS. Report shows success rate 100%, max RSS <1.5GB, zero zombie Chromium processes, flat RSS trend.
+expected: `bash infra/host/drills/browser-soak.sh --local` exits 0 with PASS. Report shows success rate 100%, max RSS <1.5GB, zero zombie Chromium processes, flat RSS trend.
 result: pass
 
 ### 5. Regression: Phase 1 still green

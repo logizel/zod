@@ -262,7 +262,7 @@ async function resolveHops(url: string, maxHops = 2): Promise<{ finalUrl: string
 
 ### Anti-Patterns to Avoid
 
-- **Firing all 7 portal polls simultaneously:** Thundering-herd on the shared 2-tab browser + Jina rate limits; breaks the Oracle ARM 2.5GB RAM budget. Stagger cron offsets across the 15–30m window (D-02).
+- **Firing all 7 portal polls simultaneously:** Thundering-herd on the shared 2-tab browser + Jina rate limits; breaks the VM RAM budget. Stagger cron offsets across the 15–30m window (D-02).
 - **Fetching the full page before Scout pre-filter:** Wastes fetch budget on items Scout would reject. RSS/JSON listing → title+snippet → Scout → fetch only survivors (D-03).
 - **Link-Hopper in the browser:** Consumes shared-browser tabs; HTTP redirect following is lighter and within the 2-hop budget (D-05).
 - **Auditor posting to Discord directly:** Couples verdicts to delivery; failed posts can't be retried independently. Use the dedicated router service (D-09).

@@ -4,7 +4,7 @@
 # Takes a CONSISTENT snapshot of the live SQLite-WAL database with the
 # `sqlite3 .backup` command — never a raw `cp` of data.db, which can copy a
 # torn WAL frame and restore corrupt. Runs on the VM from a systemd timer
-# installed by infra/oracle/rebuild.sh; every path is env-plumbed so the
+# installed by infra/host/rebuild.sh; every path is env-plumbed so the
 # wipe-restore drill can run the same code against fixtures.
 #
 # Env:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Secrets-hygiene drill (D-28): every secret lives in env, never in git.
 #
-# Usage: infra/oracle/drills/secrets-scan.sh   (no args; exits 0 clean, non-zero on any finding)
+# Usage: infra/host/drills/secrets-scan.sh   (no args; exits 0 clean, non-zero on any finding)
 #
 # Scans the FULL history plus staged diffs: the real `.env` is gitignored
 # from the first commit, so any credential-shaped string that ever entered

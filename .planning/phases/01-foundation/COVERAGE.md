@@ -3,7 +3,7 @@
 **Phase:** 01-foundation
 **Decided:** 2026-10-15
 
-Phase 1 integrates external services (PocketBase server plus binary, Turso cloud, Cloudflare tunnel plus Access plus Pages, Oracle VM). INTEGRATE is the default; every OPT-OUT carries a one-line reason.
+Phase 1 integrates external services (PocketBase server plus binary, Turso cloud, Cloudflare tunnel plus Access plus Pages, host VM). INTEGRATE is the default; every OPT-OUT carries a one-line reason.
 
 | Capability | Verdict | Reason |
 |---|---|---|
@@ -12,7 +12,7 @@ Phase 1 integrates external services (PocketBase server plus binary, Turso cloud
 | Cloudflare tunnel via apt cloudflare-main | INTEGRATE | Only ingress with zero open inbound ports |
 | Cloudflare Zero Trust Access owner-only rule | INTEGRATE | Reject-before-render gate on shell plus future stream endpoints |
 | Cloudflare Pages static deploy | INTEGRATE | Hosts the Phase 1 locked shell so the VM serves zero dashboard bytes |
-| Oracle Cloud Ampere VM plus block volume | INTEGRATE | 24/7 host; block volume holds pb_data plus backups across rebuilds |
+| Linux VM plus attached volume | INTEGRATE | 24/7 host; block volume holds pb_data plus backups across rebuilds |
 | External dead-man watchdog pings | INTEGRATE | Dual-heartbeat silence alerting; provider under agent's discretion with env-plumbed URL |
 | S3-compatible object storage for nightly backups | INTEGRATE | Holds consistent sqlite snapshots off-VM; target under agent's discretion with env-plumbed credentials |
 | Discord bot gateway | OPT-OUT | Gateway code arrives with Phase 4 and Phase 6; Phase 1 ships only the bot skeleton entry |

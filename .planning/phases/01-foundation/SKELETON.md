@@ -16,7 +16,7 @@ The thinnest working slice of the surviving home: a booting scheduler process va
 | Prod entry | Compiled tsc emit; tsx dev-only | No JIT-transpile tax for the 24/7 process |
 | Hot memory | PocketBase ARM64 binary, loopback-only, block-volume data dir | Localhost-latency ops plus native realtime; never publicly bound |
 | Cold memory | Turso remote-only via libsql client | Tombstones survive VM reclaim; hash-key point lookups stay fast |
-| Ingress | cloudflared tunnel only, zero open ports | Oracle firewall stays closed; outbound-only QUIC |
+| Ingress | cloudflared tunnel only, zero open ports | host firewall stays closed; outbound-only QUIC |
 | Edge gate | Cloudflare Zero Trust owner-only Access | Reject-before-render with zero app-auth code; covers future streams |
 | Shell hosting | Cloudflare Pages static placeholder | VM serves zero dashboard bytes; stream boards arrive in Phase 7 |
 | Scheduler | Single registry on node-cron 4.6 line with noOverlap plus jitter | Overlap guard plus per-job jitter is a framework property, not boilerplate |

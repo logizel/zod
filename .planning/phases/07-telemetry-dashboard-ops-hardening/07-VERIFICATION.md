@@ -44,10 +44,10 @@ covered_files:
   - apps/dashboard/index.html
   - infra/cloudflared/config.yml
   - infra/cloudflared/dashboard.service
-  - infra/oracle/drills/edge-reject.sh
-  - infra/oracle/drills/kill-cloudflared.sh
-  - infra/oracle/drills/gc-verify.sh
-  - infra/oracle/drills/tunnel-restart-recovery.sh
+  - infra/host/drills/edge-reject.sh
+  - infra/host/drills/kill-cloudflared.sh
+  - infra/host/drills/gc-verify.sh
+  - infra/host/drills/tunnel-restart-recovery.sh
   - packages/scheduler/src/jobs.ts
   - packages/scheduler/src/registry.ts
   - packages/config/src/env.ts
@@ -82,7 +82,7 @@ covered_files:
 | 1 | Owner sees rolling agent slots with live micro-step tickers including 429 baton-passes | `apps/dashboard-server/src/sse.ts:34-40` (baton-pass shape), `apps/dashboard/index.html` slot panel, `07-UAT.md` #1 and #6 | ✅ |
 | 2 | Owner sees the 2D pool health grid and filterable read-only boards | `apps/dashboard-server/src/sse.ts:27-31` (bucket state shape), `apps/dashboard-server/src/boards.ts:5,61-86,125-153`, `apps/dashboard/index.html:156-230`, `07-UAT.md` #2-#5 | ✅ |
 | 3 | Unauthenticated dashboard/SSE request is rejected before render | `apps/dashboard-server/src/index.ts:25-29,62-68` (`authorizeStream` before `hub.addClient`), Zero Trust edge drill, `07-UAT.md` #1 and #8 | ✅ |
-| 4 | Killing cloudflared leaves pipelines running; GC purges on schedule; tombstones/taste rules survive | `infra/oracle/drills/kill-cloudflared.sh`, `gc-verify.sh`, `tunnel-restart-recovery.sh`; `apps/dashboard-server/src/gc.ts:48-104`; `07-UAT.md` #9 and #10 | ✅ |
+| 4 | Killing cloudflared leaves pipelines running; GC purges on schedule; tombstones/taste rules survive | `infra/host/drills/kill-cloudflared.sh`, `gc-verify.sh`, `tunnel-restart-recovery.sh`; `apps/dashboard-server/src/gc.ts:48-104`; `07-UAT.md` #9 and #10 | ✅ |
 
 ## Observable Truths
 
@@ -139,7 +139,7 @@ covered_files:
 | `apps/dashboard/index.html` | ✅ | Tabs, filters, health grid, ticker, staleness banner, backoff |
 | `infra/cloudflared/config.yml` | ✅ | Ingress → `http://localhost:3000` |
 | `infra/cloudflared/dashboard.service` | ✅ | `Restart=always` |
-| `infra/oracle/drills/*.sh` | ✅ | 4 Phase-7 drills present and passing |
+| `infra/host/drills/*.sh` | ✅ | 4 Phase-7 drills present and passing |
 | `packages/scheduler/src/jobs.ts` / `registry.ts` | ✅ | `gc-midnight-purge` registered with `noOverlap` + jitter |
 | `packages/config/src/env.ts` + `.env.example` | ✅ | `DISCORD_CHANNEL_OPS_HEALTH`, `STALENESS_THRESHOLD_MS`, `SSE_VIEWER_CAP`, `GC_ALERT_HOURS` bijective |
 | `apps/dashboard-server/src/telemetry.test.ts` | ⚠️ N/A | Never existed; equivalent coverage lives in `packages/db-hot/src/telemetry.test.ts` (8 tests). Recorded as IN-05. |
@@ -168,10 +168,10 @@ covered_files:
 | Check | Command | Result |
 |-------|---------|--------|
 | Dashboard server unit suite | `pnpm --filter @zod/dashboard-server test` | ✅ 4 files / 42 tests |
-| Edge reject drill | `infra/oracle/drills/edge-reject.sh` | ✅ 6/6 local preconditions |
-| GC verify drill | `infra/oracle/drills/gc-verify.sh` | ✅ 5/5 local preconditions |
-| Tunnel death drill | `infra/oracle/drills/kill-cloudflared.sh` | ✅ 5/5 local preconditions |
-| Tunnel recovery drill | `infra/oracle/drills/tunnel-restart-recovery.sh` | ✅ 5/5 local preconditions |
+| Edge reject drill | `infra/host/drills/edge-reject.sh` | ✅ 6/6 local preconditions |
+| GC verify drill | `infra/host/drills/gc-verify.sh` | ✅ 5/5 local preconditions |
+| Tunnel death drill | `infra/host/drills/kill-cloudflared.sh` | ✅ 5/5 local preconditions |
+| Tunnel recovery drill | `infra/host/drills/tunnel-restart-recovery.sh` | ✅ 5/5 local preconditions |
 | Full local gate | `pnpm verify:local` | ✅ 12/12 |
 
 ## Anti-Patterns / Open Items

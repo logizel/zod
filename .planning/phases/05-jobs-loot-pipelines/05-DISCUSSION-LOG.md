@@ -140,7 +140,7 @@
 
 | Option | Description | Selected |
 |--------|-------------|----------|
-| Divert + vendor watchlist (Recommended) | Divert failed-₹1L perk events + curated vendor pages (CNCF/LF, AWS, Azure, GitHub Education, Oracle); swag from candidates | ✓ |
+| Divert + vendor watchlist (Recommended) | Divert failed-₹1L perk events + curated vendor pages (CNCF/LF, AWS, Azure, GitHub Education); swag from candidates | ✓ |
 | Divert-only this phase | Only the divert path; vendor monitoring deferred | |
 | Broad community too | + HN/dev.to/free-stuff feeds; noisiest | |
 

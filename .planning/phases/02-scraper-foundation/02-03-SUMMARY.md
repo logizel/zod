@@ -18,7 +18,7 @@ tech-stack:
     - "runPollTick: dedup -> scout -> scratchpad -> fetch -> STEP_2"
 key-files:
   created:
-    - infra/oracle/drills/browser-soak.sh
+    - infra/host/drills/browser-soak.sh
   modified:
     - packages/scheduler/src/jobs.ts
     - packages/sanitize/src/byteproof.test.ts
@@ -52,7 +52,7 @@ status: complete
 ## Accomplishments
 
 - `runStubTick` (exported alias `runPollTick`) now processes `POLL_CANDIDATES` in the tracer-proven order: dedup `precheck()` → scout `prefilter()` → scratchpad `resumeByUrl()` → `fetch()` → `advanceToStep2()` (with `recordFailure()` on failure).
-- Added `infra/oracle/drills/browser-soak.sh`: 5-minute mini-soak (`--local`) and 24h mode, measuring RSS and zombies, enforcing success rate ≥95%, max RSS <1.5GB, zero zombies, flat RSS trend.
+- Added `infra/host/drills/browser-soak.sh`: 5-minute mini-soak (`--local`) and 24h mode, measuring RSS and zombies, enforcing success rate ≥95%, max RSS <1.5GB, zero zombies, flat RSS trend.
 - Enhanced `byteproof.test.ts` with `LIVE_BYTEPROOF=1` mode fetching representative URLs through the browser path; default fixture mode unchanged.
 - Full suite green: `pnpm build && pnpm test` (104 tests, no Phase 1 regressions); subset suites for config/logger, db-hot, dedup/db-cold, scheduler all green.
 

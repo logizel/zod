@@ -30,9 +30,9 @@ covered_files:
   - infra/turso/seed.sql
   - packages/scheduler/src/registry.ts
   - packages/scheduler/src/jobs.ts
-  - infra/oracle/cache-buffer.sh
-  - infra/oracle/cache-buffer.service
-  - infra/oracle/watchdog.sh
+  - infra/host/cache-buffer.sh
+  - infra/host/cache-buffer.service
+  - infra/host/watchdog.sh
   - apps/dashboard/index.html
   - apps/bot/src/index.ts
   - infra/cloudflared/config.yml
@@ -40,19 +40,19 @@ covered_files:
   - infra/cloudflared/scheduler.service
   - infra/cloudflared/pocketbase.service
   - infra/pocketbase/backup.sh
-  - infra/oracle/rebuild.sh
-  - infra/oracle/runbook.md
-  - infra/oracle/drills/port-scan.sh
-  - infra/oracle/drills/edge-reject.sh
-  - infra/oracle/drills/wipe-restore.sh
-  - infra/oracle/drills/secrets-scan.sh
+  - infra/host/rebuild.sh
+  - infra/host/runbook.md
+  - infra/host/drills/port-scan.sh
+  - infra/host/drills/edge-reject.sh
+  - infra/host/drills/wipe-restore.sh
+  - infra/host/drills/secrets-scan.sh
 covered_digest: "v2:sha256:f91831fd5b8bada10235b321bf3e97aa3218b213bb2844a0d02c7eb4e2f2f0eb"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
-  - test: "Run the one-command rebuild on the real Oracle Ampere host per runbook.md"
+  - test: "Run the one-command rebuild on the real host per runbook.md"
     expected: "Working VM with PocketBase + Turso schemas restored, all supervised services active, tunnel pre-check green"
-    why_human: "No Oracle credentials in this environment by plan design; rebuild.sh --dry-run proves all 8 gates reachable locally but live provisioning was never executed (plan 01-04 coverage D6)"
+    why_human: "No host credentials in this environment by plan design; rebuild.sh --dry-run proves all 8 gates reachable locally but live provisioning was never executed (plan 01-04 coverage D6)"
   - test: "Run the live wipe-restore drill with Turso credentials against a real test database"
     expected: "Opportunity/telemetry/ledger counts match pre-wipe, cold rows unchanged, new writes flow to both stores"
     why_human: "No TURSO_DATABASE_URL/TURSO_AUTH_TOKEN here by plan design; --local mode proves plumbing with toy tables only (review L-02; plan 01-02 coverage D7)"
@@ -60,7 +60,7 @@ human_verification:
     expected: "ss shows loopback-only PB bind with no public listeners; unauth shell + stream requests return 401/403 or login redirect"
     why_human: "port-scan/edge-reject --local prove declarations and config-lint preconditions only; live socket table and live Access rule need the provisioned host (review L-03/L-04)"
   - test: "Confirm live VM memory baseline holds 22-30% and the dead-man watchdog pages a real silence"
-    expected: "Buffer holds the band on the Ampere host; stale heartbeats trigger a provider page"
+    expected: "Buffer holds the band on the host; stale heartbeats trigger a provider page"
     why_human: "Requires the provisioned VM plus a real dead-man provider account (plan 01-03 coverage D7); formula proven on fixtures and a 15GB workstation only"
   - test: "Install the pre-commit framework and attempt a secret-bearing commit"
     expected: "Gitleaks hook blocks the commit"
@@ -92,7 +92,7 @@ human_verification:
 | 9 | Scheduler owns every poll cadence in one registry; a running tick prevents the next overlapping (01-03) | ✓ VERIFIED | `registry.ts` is the sole `schedule()` owner; all four stubs carry `noOverlap: true` + `Asia/Kolkata` + jitter; forced-overlap test green (1s job/3s handler → overlaps emitted, exactly one completion/window); boot assertion fails loudly on wrong builds |
 | 10 | Each stub job records start, skip-on-overlap, duration, routable to telemetry later (01-03) | ✓ VERIFIED | `overlap.test.ts` sink tests green: start/done records with `durationMs`, skip warnings on the same child logger, atomic heartbeat files |
 | 11 | VM holds reclaim-defense memory buffer; external watchdog observes scheduler + tunnel heartbeats (01-03) | ✓ VERIFIED | Sizing helper tests green (fixtures land 27.5–30.0%); `bash -n` clean on both scripts; live workstation run observed; unit carries `Restart=always`. Live-host band + real page → human item 4 |
-| 12 | One documented command yields a working VM with hot + cold schemas restored (01-04) | ✓ VERIFIED | `rebuild.sh --dry-run` → `REBUILD DRY-RUN PASS: all 8 gates reachable, zero side effects` (re-run by verifier). Live Ampere run → human item 1 (touched by M-05/L-11 — open advisory) |
+| 12 | One documented command yields a working VM with hot + cold schemas restored (01-04) | ✓ VERIFIED | `rebuild.sh --dry-run` → `REBUILD DRY-RUN PASS: all 8 gates reachable, zero side effects` (re-run by verifier). Live host run → human item 1 (touched by M-05/L-11 — open advisory) |
 | 13 | Pre-wipe opportunities + telemetry readable after restore via the off-server cold path (01-04) | ✓ VERIFIED | `wipe-restore.sh --local` prints all three PASS lines (opportunity 4, telemetry 6, ledger 3) + empty-guard PASS (re-run by verifier). Live Turso round-trip → human item 2 (touched by L-02 — open advisory) |
 | 14 | No inbound firewall port open; tunnel is the only ingress (01-04) | ✓ VERIFIED | `pocketbase.service` binds `--http=127.0.0.1:8090`; `config.yml` has hostname, 404 catch-all, no 8090/pocketbase route; all units `Restart=always`; `port-scan.sh --local` → `PORT-SCAN PASS`. Live socket table → human item 3 (touched by L-04 — open advisory) |
 | 15 | Unauthenticated dashboard shell + future stream requests rejected before render (01-04) | ✓ VERIFIED | Shell has zero `EventSource`/`subscribe` markup; `edge-reject.sh --local` → `EDGE-REJECT PASS (5/5)` (re-run by verifier). Live 401/403 → human item 3 (touched by L-03/M-04 — open advisory) |
@@ -115,10 +115,10 @@ All 30 must-have artifact paths exist, are substantive (8–248 lines, no stubs)
 | `packages/dedup/src/fingerprint.ts` + `precheck.ts` | fingerprint + two-tier check | ✓ VERIFIED | SHA-256 normalized hash; hot-first, one keyed cold read, no write path |
 | `infra/turso/schema.sql` + `seed.sql` | idempotent DDL + empty seed | ✓ VERIFIED | `IF NOT EXISTS` tables/indexes, empty taste seed |
 | `packages/scheduler/src/registry.ts` + `jobs.ts` | guarded registry + stub jobs | ✓ VERIFIED | 4 jobs, timezone/noOverlap/jitter, metrics sink, sizing helper |
-| `infra/oracle/cache-buffer.sh` + `.service` + `watchdog.sh` | reclaim defense + watchdog | ✓ VERIFIED | wired holder, restart-always unit, dual dead-man heartbeats |
+| `infra/host/cache-buffer.sh` + `.service` + `watchdog.sh` | reclaim defense + watchdog | ✓ VERIFIED | wired holder, restart-always unit, dual dead-man heartbeats |
 | `apps/dashboard/index.html` | locked static shell | ✓ VERIFIED | 67 lines, zero realtime primitives, Pages-deployed contract |
 | `infra/cloudflared/config.yml` + 3 units | tunnel-only ingress | ✓ VERIFIED | hostname + 404 catch-all, no hot-DB route, all `Restart=always` |
-| `infra/oracle/rebuild.sh` + `runbook.md` + `backup.sh` | one-command rebuild | ✓ VERIFIED | 8-gate dry-run PASS, consistent `.backup` snapshots, Day-0 runbook |
+| `infra/host/rebuild.sh` + `runbook.md` + `backup.sh` | one-command rebuild | ✓ VERIFIED | 8-gate dry-run PASS, consistent `.backup` snapshots, Day-0 runbook |
 | 4 drill scripts | proof drills | ✓ VERIFIED | all re-run green in local/config-lint modes |
 
 ### Key Link Verification
@@ -172,11 +172,11 @@ No blockers. Debt-marker grep (`TBD|FIXME|XXX|TODO|HACK|PLACEHOLDER`) run over p
 
 ### Human Verification Required
 
-Five items (see frontmatter): live rebuild on Ampere, live wipe with Turso round-trip, live port/edge assertions, live memory band + real watchdog page, pre-commit hook firing. All stem from plan-deferred live paths (no credentials in this environment by design), not from implementation gaps. **All five passed in `01-UAT.md` (5/5, 0 issues, 2026-10-15).**
+Five items (see frontmatter): live rebuild on the host, live wipe with Turso round-trip, live port/edge assertions, live memory band + real watchdog page, pre-commit hook firing. All stem from plan-deferred live paths (no credentials in this environment by design), not from implementation gaps. **All five passed in `01-UAT.md` (5/5, 0 issues, 2026-10-15).**
 
 ### Gaps Summary
 
-No gaps. All 16 must-have truths verified against the actual codebase with re-run behavioral evidence (50/50 unit suite, clean build, failing-loud boot, four green drills, clean history scan). The phase goal is achieved in local/config-lint mode; the five human items are the plan-designed live-host confirmations that require the Oracle VM, Cloudflare account, Turso credentials, and pre-commit framework absent from this environment.
+No gaps. All 16 must-have truths verified against the actual codebase with re-run behavioral evidence (50/50 unit suite, clean build, failing-loud boot, four green drills, clean history scan). The phase goal is achieved in local/config-lint mode; the five human items are the plan-designed live-host confirmations that require the host VM, Cloudflare account, Turso credentials, and pre-commit framework absent from this environment.
 
 ---
 

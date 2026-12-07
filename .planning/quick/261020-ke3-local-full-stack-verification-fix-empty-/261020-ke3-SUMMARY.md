@@ -36,8 +36,8 @@ key-files:
     - apps/dashboard-server/src/gc.test.ts
     - apps/dashboard-server/src/index.ts
     - apps/dashboard/index.html
-    - infra/oracle/drills/browser-soak.sh
-    - infra/oracle/drills/edge-reject.sh
+    - infra/host/drills/browser-soak.sh
+    - infra/host/drills/edge-reject.sh
 
 key-decisions:
   - "ACCESS_OWNER_EMAIL uses z.email().or(z.literal('')).default(''): empty stays fail-closed at authorizeStream (falsy header rejected before comparison)"
@@ -271,8 +271,8 @@ A manual `runStubTick(events-stub, …)` reproduced the known gap: `warn {"job":
 - `apps/dashboard-server/src/gc.test.ts` — FOUND
 - `apps/dashboard-server/src/index.ts` — FOUND
 - `apps/dashboard/index.html` — FOUND
-- `infra/oracle/drills/browser-soak.sh` — FOUND
-- `infra/oracle/drills/edge-reject.sh` — FOUND
+- `infra/host/drills/browser-soak.sh` — FOUND
+- `infra/host/drills/edge-reject.sh` — FOUND
 - Commits `660a5d7`, `0b6c4d2`, `4fa5aab`, `04ba26e`, `b23b46b`, `f42af3e`, `c869134`, `23399a3`, `51ff9e3` — FOUND
 
 ## Self-Check: PASSED (file/commit presence); verification command 1 carries the documented pre-existing failure

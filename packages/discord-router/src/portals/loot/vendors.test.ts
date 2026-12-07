@@ -121,13 +121,12 @@ describe('getLootCandidates — WATCHLIST fan-out + URL dedupe', () => {
 });
 
 describe('WATCHLIST — starter entries', () => {
-  it('contains CNCF/LF, AWS, Azure, GitHub Education, Oracle', () => {
+  it('contains CNCF/LF, AWS, Azure, GitHub Education', () => {
     const vendors = WATCHLIST.map((e) => e.vendor);
     expect(vendors).toContain('CNCF/LF');
     expect(vendors).toContain('AWS Student Rewards');
     expect(vendors).toContain('Microsoft Azure');
     expect(vendors).toContain('GitHub Education');
-    expect(vendors).toContain('Oracle');
   });
 
   it('all entries have valid mode and URL', () => {

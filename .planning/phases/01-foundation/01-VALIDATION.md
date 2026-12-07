@@ -45,8 +45,8 @@ created: "2026-10-15"
 | 1-02-02 | 02 | 1 | MEM-03 | — | Fingerprint stable; hot-then-cold point lookup | unit + integration | `pnpm vitest run packages/dedup` | ✅ | ✅ green (11 fingerprint + precheck tests; mocked transports, live deferred) |
 | 1-03-01 | 03 | 2 | OPS-01 | — | No overlapping ticks; durations recorded | unit (drill harness) | `pnpm vitest run packages/scheduler` | ✅ | ✅ green (forced-overlap skips + metrics sink) |
 | 1-04-01 | 04 | 2 | D-06 | T-1-02 | Env gate throws; logger redacts secrets | unit | `pnpm vitest run packages/config packages/logger` | ✅ | ✅ green (4 env + redact tests) |
-| 1-04-02 | 04 | 2 | D-18/D-20 | T-1-03 | Zero public listeners; unauth UI+SSE rejected | script drill | `bash infra/oracle/drills/port-scan.sh`, `edge-reject.sh` | ✅ | ✅ green (local modes PASS; live UAT-passed 5/5) |
-| 1-04-03 | 04 | 2 | D-16/D-26 | — | Wipe-restore + one-command rebuild | script drill | `bash infra/oracle/drills/wipe-restore.sh`, `rebuild.sh` | ✅ | ✅ green (named PASS lines; live UAT-passed 5/5) |
+| 1-04-02 | 04 | 2 | D-18/D-20 | T-1-03 | Zero public listeners; unauth UI+SSE rejected | script drill | `bash infra/host/drills/port-scan.sh`, `edge-reject.sh` | ✅ | ✅ green (local modes PASS; live UAT-passed 5/5) |
+| 1-04-03 | 04 | 2 | D-16/D-26 | — | Wipe-restore + one-command rebuild | script drill | `bash infra/host/drills/wipe-restore.sh`, `rebuild.sh` | ✅ | ✅ green (named PASS lines; live UAT-passed 5/5) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -59,7 +59,7 @@ created: "2026-10-15"
 - [x] `packages/config/src/env.test.ts` — missing-secret throws; defaults apply
 - [x] `packages/logger/src/redact.test.ts` — secret paths censored, non-secrets pass through
 - [x] `packages/scheduler/src/overlap.test.ts` — forced-overlap skip + `execution:overlap` counter
-- [x] `infra/oracle/drills/*.sh` — port-scan, edge-reject, wipe-restore harnesses
+- [x] `infra/host/drills/*.sh` — port-scan, edge-reject, wipe-restore harnesses
 - [x] Ephemeral PB (local binary) + Turso test DB for integration tests — exercised by local drills and `01-UAT.md` live Turso round-trip
 
 ---
@@ -68,7 +68,7 @@ created: "2026-10-15"
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Oracle VM provisioned per runbook on real Ampere host | OPS-01 / crit. 1 | Requires real cloud account + billing-side host | Run `rebuild.sh` against fresh Ampere instance; assert PB + Turso schemas restore |
+| host VM provisioned per runbook on real host | OPS-01 / crit. 1 | Requires real cloud account + billing-side host | Run `rebuild.sh` against a fresh instance; assert PB + Turso schemas restore |
 | Zero Trust Access owner-only wall live | DSH-edge / crit. 3 | Requires real Cloudflare account policy | Unauthenticated curl to UI + SSE endpoints; assert reject before render |
 
 ---

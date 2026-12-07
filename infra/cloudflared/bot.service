@@ -1,7 +1,7 @@
 # Discord bot supervision (gateway + router + delivery jobs).
 #
 # Installed on the VM as /etc/systemd/system/zod-bot.service by
-# infra/oracle/rebuild.sh (which clones + builds the repo at /home/zod/zod
+# infra/host/rebuild.sh (which clones + builds the repo at /home/zod/zod
 # and keeps the secrets at /etc/zod/env, owner-only 0600).
 # Restart=always: the gateway must reconnect after crashes and VM reboots.
 # This is the only process allowed to own a Discord gateway connection.

@@ -7,7 +7,7 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 ## Constraints
 
 - **Cost**: Zero monthly infra + LLM — permanent free tiers only
-- **Compute**: Oracle ARM idle reclaim — hold 22–30% RAM via 2.5GB cache buffer
+- **Compute**: One small Linux VM (x86_64 or aarch64, 2–4 vCPU, 8–16GB RAM), 24/7
 - **Hop**: Link-Hopper hard max 2 hops (Feed → Aggregator → Official/ATS)
 - **Browser**: 1 shared instance, max 2–3 queued tabs, media loading off
 - **Polling**: Events 15–30m, DK/Udupi 2–4h, Jobs 30–60m, X/LI 45–90m jitter
@@ -87,7 +87,7 @@ packages/
   browser/         Shared Playwright instance + tab queue (injected, never imported by sanitize)
   sanitize/        Direct HTTP → Jina → injected browser; cheerio/turndown sanitize
 infra/
-  oracle/          rebuild.sh + drills
+  host/            rebuild.sh + drills + runbook
   cloudflared/     tunnel config + systemd units
 scripts/
   dev-local.mjs    One-command local stack

@@ -21,7 +21,7 @@ Jobs/loot/local/social pipelines and their channels are deferred to Phase 5/6. S
 
 ### Portal adapters & polling (ING-01)
 - **D-01:** Wire all 7 national portals (Unstop, Devfolio, Devpost, Luma, Meetup, CTFtime, CLIST.by) at once with a dedicated parser per portal for the 15–30m poll. — **Reversibility:** costly — undo touches every portal adapter plus the poll scheduler wiring. Rationale: broader day-one coverage of national-portal events for the first verified alert.
-- **D-02:** Stagger the 7 portals' polls across the 15–30m window rather than firing all simultaneously. — **Reversibility:** reversible — changes scheduler cron offsets only. Rationale: avoids thundering-herd on the shared 2-tab browser plus Jina rate limits; respects the Oracle ARM 2.5GB RAM budget.
+- **D-02:** Stagger the 7 portals' polls across the 15–30m window rather than firing all simultaneously. — **Reversibility:** reversible — changes scheduler cron offsets only. Rationale: avoids thundering-herd on the shared 2-tab browser plus Jina rate limits; respects the VM RAM budget.
 - **D-03:** Portal adapter emits title+snippet from an RSS/JSON listing first; Scout pre-filter runs on that (zero fetch); full fetch happens only for survivors. — **Reversibility:** costly — undo reworks every adapter's fetch contract. Rationale: matches the RSS-before-headless cost rule and the Scout-before-any-scrape contract (Phase 2 D-19).
 
 ### Link-Hopper 2-hop resolution (SWM-02)

@@ -11,9 +11,9 @@ requires:
     plan: 02
     provides: @zod/dashboard-server stream app (SSE /api/stream + boards /api/boards on 127.0.0.1:3000), SseHub, dashboard/index.html vanilla JS EventSource client, gc-midnight-purge job registered in scheduler registry
 provides:
-  - infra/oracle/drills/kill-cloudflared.sh — kill-test proving pipelines keep running + dashboard-only outage + alert drain on cloudflared kill
-  - infra/oracle/drills/gc-verify.sh — kill-test proving GC purge on schedule + tombstones/taste rules survive + idempotent re-run + telemetry counts
-  - infra/oracle/drills/tunnel-restart-recovery.sh — kill-test proving tunnel recovery + SSE reconnect + queued ops alert drain
+  - infra/host/drills/kill-cloudflared.sh — kill-test proving pipelines keep running + dashboard-only outage + alert drain on cloudflared kill
+  - infra/host/drills/gc-verify.sh — kill-test proving GC purge on schedule + tombstones/taste rules survive + idempotent re-run + telemetry counts
+  - infra/host/drills/tunnel-restart-recovery.sh — kill-test proving tunnel recovery + SSE reconnect + queued ops alert drain
   - apps/dashboard-server/src/gc.ts — runMidnightGc: purgeExpiredHeavyText + telemetry event (purged/compacted/errors) + last-success tracking + 25h-missing alert
   - apps/dashboard-server/src/alerts.ts — sendOpsAlert resolving #🛠-ops-health via DISCORD_CHANNEL_OPS_HEALTH env-ID-first with name fallback
   - apps/dashboard/index.html — staleness banner (STALENESS_THRESHOLD_MS), exponential backoff + jitter reconnect, viewer cap ~2 (SSE_VIEWER_CAP)
@@ -39,9 +39,9 @@ tech-stack:
 
 key-files:
   created:
-    - infra/oracle/drills/kill-cloudflared.sh — tunnel-death kill-test drill
-    - infra/oracle/drills/gc-verify.sh — GC purge kill-test drill
-    - infra/oracle/drills/tunnel-restart-recovery.sh — tunnel recovery kill-test drill
+    - infra/host/drills/kill-cloudflared.sh — tunnel-death kill-test drill
+    - infra/host/drills/gc-verify.sh — GC purge kill-test drill
+    - infra/host/drills/tunnel-restart-recovery.sh — tunnel recovery kill-test drill
     - apps/dashboard-server/src/gc.ts — GC telemetry + 25h-missing alert
     - apps/dashboard-server/src/alerts.ts — #🛠-ops-health alert dispatch
     - apps/dashboard-server/src/gc.test.ts — GC telemetry tests (TDD RED)
@@ -69,7 +69,7 @@ coverage:
     requirement: DSH-01, DSH-04, MEM-05
     verification:
       - kind: automated
-        ref: infra/oracle/drills/kill-cloudflared.sh --local, gc-verify.sh --local, tunnel-restart-recovery.sh --local
+        ref: infra/host/drills/kill-cloudflared.sh --local, gc-verify.sh --local, tunnel-restart-recovery.sh --local
         status: pass
     human_judgment: false
   - id: D2
@@ -106,7 +106,7 @@ status: complete
 
 # Phase 07 Plan 03: Ops Hardening — Kill-Tests + GC Telemetry + 25h Alert + Ops-Health + Client Hardening + Secrets Hygiene
 
-**Three kill-test drill scripts under infra/oracle/drills/ pass --local config-lint mode; GC telemetry event with counts + 25h-missing alert wired; #🛠-ops-health Discord alerts via env-ID-first resolution; dashboard client staleness banner + exponential backoff + jitter reconnect + viewer cap ~2; secrets hygiene clean with .env.example bijection.**
+**Three kill-test drill scripts under infra/host/drills/ pass --local config-lint mode; GC telemetry event with counts + 25h-missing alert wired; #🛠-ops-health Discord alerts via env-ID-first resolution; dashboard client staleness banner + exponential backoff + jitter reconnect + viewer cap ~2; secrets hygiene clean with .env.example bijection.**
 
 ## Performance
 
@@ -143,9 +143,9 @@ Each task was committed atomically:
 
 ## Files Created/Modified
 
-- `infra/oracle/drills/kill-cloudflared.sh` - Tunnel-death kill-test drill (--local config-lint + live mode)
-- `infra/oracle/drills/gc-verify.sh` - GC purge kill-test drill (--local config-lint + live mode)
-- `infra/oracle/drills/tunnel-restart-recovery.sh` - Tunnel recovery kill-test drill (--local config-lint + live mode)
+- `infra/host/drills/kill-cloudflared.sh` - Tunnel-death kill-test drill (--local config-lint + live mode)
+- `infra/host/drills/gc-verify.sh` - GC purge kill-test drill (--local config-lint + live mode)
+- `infra/host/drills/tunnel-restart-recovery.sh` - Tunnel recovery kill-test drill (--local config-lint + live mode)
 - `apps/dashboard-server/src/gc.ts` - GC telemetry + 25h-missing alert + last-success tracking
 - `apps/dashboard-server/src/alerts.ts` - #🛠-ops-health alert dispatch via env-ID-first resolution
 - `apps/dashboard-server/src/gc.test.ts` - GC telemetry unit tests (8 tests, TDD RED)

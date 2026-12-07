@@ -3,8 +3,8 @@
 # simulated wipe are readable after restore from the PocketBase backup.
 #
 # Usage:
-#   infra/oracle/drills/wipe-restore.sh --local         # fixture simulation (no cloud accounts)
-#   infra/oracle/drills/wipe-restore.sh --live          # real host: requires WIPE_RESTORE_LIVE=1
+#   infra/host/drills/wipe-restore.sh --local         # fixture simulation (no cloud accounts)
+#   infra/host/drills/wipe-restore.sh --live          # real host: requires WIPE_RESTORE_LIVE=1
 #
 # --local seeds a fixture PocketBase database (opportunities, agent telemetry,
 # and the tombstone ledger), snapshots it with the real backup.sh, wipes the

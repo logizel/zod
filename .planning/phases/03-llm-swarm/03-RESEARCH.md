@@ -117,7 +117,7 @@ Engages only after Tier1 buckets exhaust (SWM-06).
 - Cerebras pricing: free tier ended Jul 2026, $5 card-required 30-day trial → disabled by default
 - OpenRouter `:free`: 20 RPM / 50-1,000 RPD, 28+ free models (klymentiev.com, openrouter.ai/collections/free-models)
 - NVIDIA NIM / Z.ai / Cohere / Mistral: free-tier availability per PROJECT.md ladder + provider docs
-- PROJECT.md / AGENTS.md stack + constraints (zero-cost, Oracle ARM, 2.5GB cache buffer, 2–3 tabs)
+- PROJECT.md / AGENTS.md stack + constraints (zero-cost, project VM, 2.5GB cache buffer, 2–3 tabs)
 
 ---
 *Phase: 03-llm-swarm*

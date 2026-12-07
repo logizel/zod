@@ -5,7 +5,7 @@
 
 ## Phase Boundary
 
-The system gets a surviving home — provisioned Oracle ARM VM, live PocketBase hot + Turso cold memory, closed network via Cloudflare Tunnel + Zero Trust, and a kelektiv/node-cron scheduler skeleton that cannot stampede. Covers MEM-01, MEM-02, MEM-03, OPS-01. Does NOT build browser/sanitizer (Phase 2), LLM gateway (Phase 3), or any pipeline routing — only the contracts those layers will depend on.
+The system gets a surviving home — provisioned Linux VM, live PocketBase hot + Turso cold memory, closed network via Cloudflare Tunnel + Zero Trust, and a kelektiv/node-cron scheduler skeleton that cannot stampede. Covers MEM-01, MEM-02, MEM-03, OPS-01. Does NOT build browser/sanitizer (Phase 2), LLM gateway (Phase 3), or any pipeline routing — only the contracts those layers will depend on.
 
 ## Implementation Decisions
 
@@ -55,13 +55,13 @@ No "you decide" selections — user chose concrete options for all 28 decisions.
 ### Roadmap + requirements
 - `.planning/ROADMAP.md` Phase 1 section — goal, 4 success criteria, MEM-01/MEM-02/MEM-03/OPS-01 scope
 - `.planning/REQUIREMENTS.md` MEM-01, MEM-02, MEM-03, OPS-01 rows + Traceability — exact memory + scheduler contracts
-- `.planning/PROJECT.md` Context + Constraints + Key Decisions — Oracle ARM, PB-hot/Turso-cold, zero-port tunnel, TS monorepo, 2.5GB buffer, poll cadences
+- `.planning/PROJECT.md` Context + Constraints + Key Decisions — project VM, PB-hot/Turso-cold, zero-port tunnel, TS monorepo, 2.5GB buffer, poll cadences
 
 ### Stack + architecture (research)
 - `.planning/research/STACK.md` — install matrix: Node 22 + pnpm 10, discord.js v14, PB v0.35.x + SDK ^0.30 + eventsource polyfill, @libsql/client ^0.15 remote-only, cloudflared tunnel + Pages + Zero Trust, kelektiv/node-cron noOverlap/jitter, zod v4, pino v10, vitest 3, tsc emit
 - `.planning/research/ARCHITECTURE.md` — layered pipeline, orchestrator + Task_Scratchpad STEP machine, memory hot/cold split, egress layer, build-order contract (memory/scratchpad first)
-- `.planning/research/SUMMARY.md` Phase 1 implications — deliverables list (Ampere + closed FW, PB localhost-only + Turso schemas, supervised cloudflared + Zero Trust, cron framework + metrics, env-only + redacting logger + pre-commit scan, watchdog + dual-heartbeat, rebuild runbook) + pitfalls to avoid
-- `.planning/research/PITFALLS.md` — Oracle reclaim, secret leakage, cron stampedes, tunnel-supervision gaps, Turso scan/index debt (Phase 1 gates)
+- `.planning/research/SUMMARY.md` Phase 1 implications — deliverables list (Linux host + closed FW, PB localhost-only + Turso schemas, supervised cloudflared + Zero Trust, cron framework + metrics, env-only + redacting logger + pre-commit scan, watchdog + dual-heartbeat, rebuild runbook) + pitfalls to avoid
+- `.planning/research/PITFALLS.md` — provider reclaim, secret leakage, cron stampedes, tunnel-supervision gaps, Turso scan/index debt (Phase 1 gates)
 
 ## Existing Code Insights
 

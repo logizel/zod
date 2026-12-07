@@ -2,8 +2,8 @@
 # Edge-reject drill (D-20; T-1-10): unauthenticated requests die at the edge.
 #
 # Usage:
-#   infra/oracle/drills/edge-reject.sh --local   # config-lint mode (credentials absent)
-#   infra/oracle/drills/edge-reject.sh           # live: DASHBOARD_URL (+ DASHBOARD_STREAM_URL) required
+#   infra/host/drills/edge-reject.sh --local   # config-lint mode (credentials absent)
+#   infra/host/drills/edge-reject.sh           # live: DASHBOARD_URL (+ DASHBOARD_STREAM_URL) required
 #
 # --local proves the PRECONDITIONS of rejection without cloud accounts: the
 # shell exposes no realtime primitive an attacker could drive directly, the
@@ -20,7 +20,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 SHELL="$REPO_DIR/apps/dashboard/index.html"
 DASH_APP_DIR="$REPO_DIR/apps/dashboard"
 CONFIG="$REPO_DIR/infra/cloudflared/config.yml"
-RUNBOOK="$REPO_DIR/infra/oracle/runbook.md"
+RUNBOOK="$REPO_DIR/infra/host/runbook.md"
 
 if [ "$LOCAL" -eq 1 ]; then
   checks=0

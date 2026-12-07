@@ -20,7 +20,7 @@ tech_debt:
       - "Integration W-1: seed.sql unreferenced by rebuild.sh / wipe-restore.sh (MEM-03)"
       - "Integration W-2: watchdog HEARTBEAT_DIR vs registry SCHEDULER_HEARTBEAT_DIR name mismatch (OPS-01)"
       - "Integration W-3: WATCHDOG_*_URL validated only at fire time, never at provision (OPS-01)"
-      - "Live-host proofs UAT-passed but not re-verifiable here: Ampere rebuild, Turso round-trip, edge sockets, memory band, hook firing"
+      - "Live-host proofs UAT-passed but not re-verifiable here: host rebuild, Turso round-trip, edge sockets, memory band, hook firing"
 nyquist:
   compliant_phases: [01-foundation]
   partial_phases: []
