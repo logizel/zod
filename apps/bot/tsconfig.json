@@ -10,7 +10,7 @@
   "references": [
     { "path": "../../packages/config" },
     { "path": "../../packages/logger" },
-    { "path": "../../packages/db-hot" },
+    { "path": "../../packages/neon-db" },
     { "path": "../../packages/scheduler" },
     { "path": "../../packages/discord-router" }
   ]

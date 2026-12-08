@@ -1,10 +1,10 @@
 import type { Env } from '@zod/config';
 import { createLogger, type Logger } from '@zod/logger';
-import type { OpportunityRow } from '@zod/db-hot/schema';
+import type { OpportunityRow } from '@zod/neon-db/schema';
 import { buildAuditCard } from './embed.js';
 import { getClient } from './gateway.js';
-import { createPbClient } from '@zod/db-hot';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import { createPbClient } from '@zod/neon-db';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 
 export interface RouterServiceDeps {
   env: Env;
@@ -207,8 +207,7 @@ const CHANNEL_ID_ENV_KEYS: Record<string, keyof Env> = {
   '#⏳-early-tba-radar': 'DISCORD_CHANNEL_TBA',
   '#raw-incoming-feeds': 'DISCORD_CHANNEL_RELAY',
   '#🧠-bot-training-chat': 'DISCORD_CHANNEL_TRAINING',
-  // Phase 7: ops-health channel for GC summaries/failures, tunnel up/down,
-  // watchdog heartbeats (D-15).
+  // Phase 7: ops-health channel for GC summaries/failures.
   '#🛠-ops-health': 'DISCORD_CHANNEL_OPS_HEALTH',
 };
 

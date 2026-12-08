@@ -32,7 +32,7 @@
     "@zod/config": "workspace:*",
     "@zod/dedup": "workspace:*",
     "@zod/scout": "workspace:*",
-    "@zod/db-hot": "workspace:*",
+    "@zod/neon-db": "workspace:*",
     "@zod/sanitize": "workspace:*",
     "@zod/discord-router": "workspace:*"
   },

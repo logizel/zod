@@ -9,9 +9,9 @@
 
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import { attemptMerge, createMergeStore } from '@zod/dedup/merger';
-import type { TaskScratchpadRow } from '@zod/db-hot/schema';
-import { createTombstoneIfAbsent } from '@zod/db-hot/tombstone';
-import { recordMachineEvent, type MachineEventInput } from '@zod/db-hot/machine-events';
+import type { TaskScratchpadRow } from '@zod/neon-db/schema';
+import { createTombstoneIfAbsent } from '@zod/neon-db/tombstone';
+import { recordMachineEvent, type MachineEventInput } from '@zod/neon-db/machine-events';
 import { LlmRouter } from '@zod/llm';
 import { createLogger, type Logger } from '@zod/logger';
 import { buildJobsMessages, parseJobsVerdict, type JobsVerdict } from './rule-packs/jobs.js';

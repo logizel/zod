@@ -11,7 +11,7 @@
     { "path": "../../packages/config" },
     { "path": "../../packages/logger" },
     { "path": "../../packages/scheduler" },
-    { "path": "../../packages/db-hot" },
+    { "path": "../../packages/neon-db" },
     { "path": "../../packages/llm" },
     { "path": "../../packages/discord-router" },
     { "path": "../../packages/sanitize" },

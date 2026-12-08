@@ -1,6 +1,6 @@
 // MEM-05 midnight GC: purge heavy-text columns + telemetry + 25h alert (D-14, Pitfall 11).
 //
-// runMidnightGc() composes purgeExpiredHeavyText (@zod/db-hot/telemetry) with:
+// runMidnightGc() composes purgeExpiredHeavyText (@zod/neon-db/telemetry) with:
 //   - a telemetry event with counts (purged/compacted/errors)
 //   - tracking of last successful GC run time
 //   - a 25h-missing alert dispatched to #🛠-ops-health via alerts.ts
@@ -14,7 +14,7 @@ import {
   purgeExpiredHeavyText,
   type TelemetryRow,
   type OpportunityRow,
-} from '@zod/db-hot/telemetry';
+} from '@zod/neon-db/telemetry';
 import type { Env } from '@zod/config';
 import { createLogger } from '@zod/logger';
 

@@ -1,8 +1,5 @@
 // Scheduler tests: registry proof (Task 1) + forced-overlap/metrics/sizing (Task 2).
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import cron, { type ScheduledTask, type TaskFn } from 'node-cron';
 import {
   assertSchedulerGuards,
@@ -273,20 +270,5 @@ describe('stub tick metrics sink', () => {
     expect(typeof done.durationMs).toBe('number');
     expect(done.durationMs as number).toBeGreaterThanOrEqual(0);
     expect(done.durationMs).toBe(outcome.durationMs);
-  });
-
-  it('writes a heartbeat file when a directory is configured', async () => {
-    const { log } = makeFakeLogger();
-    const dir = join(tmpdir(), `sched-heartbeat-${Date.now()}`);
-
-    const firstJob = STUB_JOBS[0]!.name;
-    await runStubTick(STUB_JOBS[0] as (typeof STUB_JOBS)[number], log, { heartbeatDir: dir });
-
-    const body = JSON.parse(
-      readFileSync(join(dir, `${firstJob}.heartbeat`), 'utf8'),
-    ) as { job: string; at: string; durationMs: number };
-    expect(body.job).toBe(firstJob);
-    expect(typeof body.durationMs).toBe('number');
-    expect(Number.isNaN(Date.parse(body.at))).toBe(false);
   });
 });

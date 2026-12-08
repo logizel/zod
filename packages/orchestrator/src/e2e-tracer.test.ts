@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { drainStep2Rows } from './orchestrator.js';
-import type { TaskScratchpadRow } from '@zod/db-hot/schema';
+import type { TaskScratchpadRow } from '@zod/neon-db/schema';
 
 // ---------------------------------------------------------------------------
 // Fakes

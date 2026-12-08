@@ -18,11 +18,11 @@ vi.mock('./gateway.js', () => ({
   getClient: hoisted.mockGetClient as unknown,
 }));
 
-vi.mock('@zod/db-hot', () => ({
+vi.mock('@zod/neon-db', () => ({
   createPbClient: hoisted.mockCreatePbClient as unknown,
 }));
 
-vi.mock('@zod/db-hot/machine-events', () => ({
+vi.mock('@zod/neon-db/machine-events', () => ({
   recordMachineEvent: vi.fn(),
 }));
 

@@ -10,7 +10,7 @@
   "include": ["src"],
   "references": [
     { "path": "../config" },
-    { "path": "../db-hot" },
+    { "path": "../neon-db" },
     { "path": "../logger" },
     { "path": "../scheduler" }
   ]

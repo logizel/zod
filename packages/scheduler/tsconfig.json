@@ -12,7 +12,7 @@
     { "path": "../config" },
     { "path": "../dedup" },
     { "path": "../scout" },
-    { "path": "../db-hot" },
+    { "path": "../neon-db" },
     { "path": "../sanitize" },
     { "path": "../discord-router" }
   ]

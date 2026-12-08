@@ -15,8 +15,6 @@ export default defineConfig({
     // never pick up a developer's real .env (dotenv does not override these).
     env: {
       JINA_API_KEY: 'test-jina-key',
-      PB_SERVICE_EMAIL: 'test@example.com',
-      PB_SERVICE_PASSWORD: 'test-password',
       GROQ_API_KEY: 'test-groq-key',
           DISCORD_TOKEN: 'test-discord-token',
           MISTRAL_API_KEY: '',
@@ -28,10 +26,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@zod/config': resolve(here, '../config/src/env.ts'),
-      '@zod/db-hot$': resolve(here, '../db-hot/src/client.ts'),
-      '@zod/db-hot/schema': resolve(here, '../db-hot/src/schema.ts'),
-      '@zod/db-hot/scratchpad': resolve(here, '../db-hot/src/scratchpad.ts'),
-      '@zod/db-hot/telemetry': resolve(here, '../db-hot/src/telemetry.ts'),
+      '@zod/neon-db$': resolve(here, '../neon-db/src/index.ts'),
+      '@zod/neon-db/schema': resolve(here, '../neon-db/src/schema.ts'),
+      '@zod/neon-db/scratchpad': resolve(here, '../neon-db/src/scratchpad.ts'),
+      '@zod/neon-db/telemetry': resolve(here, '../neon-db/src/telemetry.ts'),
       '@zod/logger': resolve(here, '../logger/src/index.ts'),
       '@zod/scheduler-registry': resolve(here, '../scheduler/src/registry.ts'),
     },

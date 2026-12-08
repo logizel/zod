@@ -18,8 +18,8 @@
  */
 
 import { hashUrl, normalizeUrl } from '@zod/dedup';
-import type { TasteRule } from '@zod/db-hot/schema';
-import { createTombstoneIfAbsent, type TombstonePbLike } from '@zod/db-hot/tombstone';
+import type { TasteRule } from '@zod/neon-db/schema';
+import { createTombstoneIfAbsent, type TombstonePbLike } from '@zod/neon-db/tombstone';
 
 export interface PollCandidate {
   url: string;

@@ -3,7 +3,6 @@ import pino from 'pino';
 import { REDACT_CENSOR, REDACT_PATHS, createLogger } from './index.js';
 
 const SECRETS = {
-  PB_SERVICE_PASSWORD: 'super-secret-pw',
   password: 'pw123',
   token: 'tok456',
   secret: 'shh789',

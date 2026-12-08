@@ -13,8 +13,8 @@
 // to the existing topic channel constants in code.
 
 import * as z from 'zod';
-import type { DiscordInboxRow } from '@zod/db-hot/schema';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import type { DiscordInboxRow } from '@zod/neon-db/schema';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import { parseLlmJson } from '@zod/llm/json';
 import type { ChatMessage, LlmRouter } from '@zod/llm';
 

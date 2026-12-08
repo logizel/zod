@@ -10,7 +10,7 @@
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import { LlmRouter, type ChatMessage } from '@zod/llm';
 import { createLogger, type Logger } from '@zod/logger';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import {
   buildEventsMessages,
   parseEventsVerdict,

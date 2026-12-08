@@ -2,12 +2,12 @@ import * as z from 'zod';
 import 'dotenv/config';
 
 // Fail-fast env gate (D-06/D-07): dotenv loads `.env`, zod parses + validates.
-// PB_URL defaults to the loopback PB address; every credential is required.
 // Throws on missing/invalid secrets BEFORE any client constructs.
 export const EnvSchema = z.object({
-  PB_URL: z.string().default('http://127.0.0.1:8090'),
-  PB_SERVICE_EMAIL: z.email(),
-  PB_SERVICE_PASSWORD: z.string().min(1),
+  // Neon (Postgres) connection string for the @zod/neon-db client.
+  // Either DATABASE_URL or NEON_DATABASE_URL may be set (one is enough).
+  DATABASE_URL: z.string().default(''),
+  NEON_DATABASE_URL: z.string().default(''),
   JINA_API_KEY: z.string().min(1),
   GROQ_API_KEY: z.string().min(1),
   // Tier-2 overflow providers (all optional; absent key = bucket not wired).
@@ -65,14 +65,6 @@ export const EnvSchema = z.object({
   SSE_CONNECTION_TIMEOUT_MS: z.string().default('120000'),
   // Phase 7: GC 25h-missing alert threshold in hours (D-14).
   GC_ALERT_HOURS: z.string().default('25'),
-  // G-07-WR-01: owner email for application-layer /api/stream auth check.
-  // Accepts a valid address OR the literal empty string, because `.env.example`
-  // ships `ACCESS_OWNER_EMAIL=` (present-but-empty) and the env gate must not
-  // reject the repo's own convention. Empty stays fail-closed for the
-  // application layer: authorizeStream (apps/dashboard-server/src/index.ts)
-  // rejects a falsy identity header and requires an exact match, so an empty
-  // owner email can never authorize a stream.
-  ACCESS_OWNER_EMAIL: z.email().or(z.literal('')).default(''),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 

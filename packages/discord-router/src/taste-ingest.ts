@@ -16,9 +16,9 @@
  */
 
 import type { Env } from '@zod/config';
-import { TasteRule } from '@zod/db-hot/schema';
+import { TasteRule } from '@zod/neon-db/schema';
 import { createLogger, type Logger } from '@zod/logger';
-import { createPbClient } from '@zod/db-hot';
+import { createPbClient } from '@zod/neon-db';
 import { getClient } from './gateway.js';
 
 export interface TasteIngestionHandler {

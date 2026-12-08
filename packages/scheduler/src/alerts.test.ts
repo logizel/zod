@@ -10,9 +10,6 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { createOpsAlertSender, sendOpsAlert, type AlertDeps } from './alerts.js';
 
 const requiredEnv = {
-  PB_URL: 'http://127.0.0.1:8090',
-  PB_SERVICE_EMAIL: 'owner@example.com',
-  PB_SERVICE_PASSWORD: 's3cret',
   JINA_API_KEY: 'jina-test',
   GROQ_API_KEY: 'groq-test',
   DISCORD_TOKEN: 'discord-test',
@@ -77,10 +74,10 @@ describe('sendOpsAlert', () => {
     };
     deps.client.guilds.cache.values.mockReturnValue([mockGuild]);
 
-    const ok = await sendOpsAlert('tunnel down alert', deps);
+    const ok = await sendOpsAlert('ops alert', deps);
 
     expect(ok).toBe(true);
-    expect(opsHealthChannel.send).toHaveBeenCalledWith({ content: 'tunnel down alert' });
+    expect(opsHealthChannel.send).toHaveBeenCalledWith({ content: 'ops alert' });
   });
 
   it('returns false and does not throw when no channel is resolvable', async () => {

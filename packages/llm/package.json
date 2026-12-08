@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@zod/config": "workspace:*",
-    "@zod/db-hot": "workspace:*",
+    "@zod/neon-db": "workspace:*",
     "@zod/logger": "workspace:*",
     "@zod/scheduler-registry": "workspace:*",
     "groq-sdk": "^1.6.0",

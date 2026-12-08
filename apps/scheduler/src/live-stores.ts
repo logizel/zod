@@ -8,7 +8,7 @@
 // check covers live opportunities, and the tombstone ledger is the durable
 // decided-URL store. There is no separate cold database to degrade to.
 
-import { createTombstoneIfAbsent, type TombstonePbLike } from '@zod/db-hot/tombstone';
+import { createTombstoneIfAbsent, type TombstonePbLike } from '@zod/neon-db/tombstone';
 
 type HotCollection = {
   getFirstListItem(filter: string, options?: unknown): Promise<unknown>;

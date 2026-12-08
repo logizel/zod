@@ -1,5 +1,5 @@
 import { EmbedBuilder } from 'discord.js';
-import type { Opportunity } from '@zod/db-hot/schema';
+import type { Opportunity } from '@zod/neon-db/schema';
 
 /** Build a UI-01 Discord audit card embed from an audited opportunity. */
 export function buildAuditCard(opp: Opportunity): EmbedBuilder {

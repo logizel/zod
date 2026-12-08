@@ -4,18 +4,17 @@
 
 **Zod (Autonomous Opportunity-Intelligence Swarm)**
 
-Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits, deduplicates, and routes high-signal technical opportunities across three parallel pipelines: tech events/hackathons, fresher/intern jobs, and zero-cost developer perks. It exposes a split-channel interface: a Discord bot for routed alerts across 10 channels plus a locked real-time web telemetry dashboard (read-only v1) behind Cloudflare Zero Trust.
+Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits, deduplicates, and routes high-signal technical opportunities across three parallel pipelines: tech events/hackathons, fresher/intern jobs, and zero-cost developer perks. It exposes a split-channel interface: a Discord bot for routed alerts across 10 channels plus a locked real-time web telemetry dashboard (read-only v1).
 
 **Core Value:** Only verified, deduplicated, high-signal opportunities reach Discord — every online event has audited cash ≥₹1,00,000 or a real perk with India shipping, every job is true 0–1yr/intern, every alert links the official source.
 
 ### Constraints
 
 - **Cost**: Zero monthly infra + LLM — permanent free tiers only
-- **Compute**: One small Linux VM (x86_64 or aarch64, 2–4 vCPU, 8–16GB RAM), 24/7
+- **Compute**: Discord bot + scheduler on a small no-card VPS (freevps.it.com / Altare), 24/7; dashboard pages + JSON APIs on Vercel (Hobby); state on Neon (free Postgres)
 - **Hop**: Link-Hopper hard max 2 hops (Feed → Aggregator → Official/ATS)
 - **Browser**: 1 shared instance, max 2–3 queued tabs, media loading off
 - **Polling**: Events 15–30m, DK/Udupi 2–4h, Jobs 30–60m, X/LI 45–90m jitter
-- **Auth**: Cloudflare Zero Trust owner-only wall, reject before UI/SSE render
 - **Compliance**: Discord Gateway only, burner-cookie X/LI with human pacing
 - **Prize**: Online events need verified liquid cash ≥₹1,00,000 (credits/vouchers stripped); swag must ship India/global
 
@@ -35,8 +34,7 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 | TypeScript | `~5.9` | Single language across bot, scrapers, dashboard | Strict-mode TS + `zod` inference kills an entire class of scraper-shape bugs (ATS JSON varies per portal). One toolchain for ARM VM, no Python sidecar to babysit. Confidence: HIGH |
 | pnpm workspaces | `10.x` | TS monorepo package manager | Fastest installs on a thin ARM VM, content-addressable store saves disk (200GB boot volume is generous but keep it lean), strict `node_modules` isolation catches phantom imports across `apps/*` / `packages/*`. npm workspaces is the fallback; avoid yarn v1 (dead) and bun-as-runtime (Playwright + discord.js voice edge cases). Confidence: HIGH |
 | discord.js | `^14.25.1` (v14 line) | Discord Gateway bot (alerts, reactions, relay) | The standard: `GatewayIntentBits` + `Partials` + `EmbedBuilder` cover all 10 routing channels, bookmark reactions, and `#announcements` gateway relay. v14 is the stable documented line (Context7: `/websites/discord_js_packages_discord_js_14_25_1`, High reputation, 12k snippets). Do NOT use discord.js v13 (pre-`EmbedBuilder`, different intent enums) or raw `discord-api-types` + raw WebSocket (reinventing sharding/reconnect). Confidence: HIGH |
-| PocketBase (+ `pocketbase` JS SDK) | Server `v0.35.x` self-hosted single binary; SDK `^0.30` | Hot DB: opportunities + agent_telemetry, native SSE realtime | Single Go binary with embedded SQLite-WAL, admin UI, auth, and **native realtime subscriptions** — exactly the "rolling agent slots + opportunity boards over SSE" requirement with zero extra infra. Node SDK needs the `eventsource` polyfill (`npm i eventsource`, assign `global.EventSource`) — verified in Context7 js-sdk README. Self-host on the project VM (data dir on an attached volume) so hot ops are localhost-latency. Confidence: HIGH |
-| Cloudflare Tunnel (`cloudflared`) + Zero Trust Access | `cloudflared` latest 2026.x (auto-update) | Zero-inbound-port exposure; owner-only dashboard wall | `cloudflared tunnel` from the VM → Cloudflare edge means the host firewall stays fully closed (no open 80/443/8090). The VM's dashboard-server serves both the static dashboard and the SSE/API endpoints, so Access gates *both* the page and the SSE endpoint before any UI renders. Alternative Tailscale is fine for admin SSH but Cloudflare is the prescribed public path because Access covers browser + `EventSource` uniformly. Confidence: HIGH |
+| Neon (free Postgres) + `@neondatabase/serverless` | Neon serverless HTTP driver `1.x` | Hot DB: opportunities, agent_telemetry, machine_events, task_scratchpad, tombstone_ledger, taste_rules, discord_inbox | Neon free tier (1 GB storage, scale-to-zero after ~5 min idle). Driver speaks Postgres wire via HTTP; no extra infra. Row access goes through the `@zod/neon-db` PocketBase-compatible client facade (getFullList/getList/getFirstListItem/create/update/getOne/delete) + `packages/neon-db/migrations/001_collections.sql`. |
 | Playwright Chromium (`playwright-core` + system chromium) | `^1.55–1.63` line (Context7 shows up to v1.63.0); `playwright-core` + `--only-shell` / `channel: 'chromium'` | Single shared headless browser for JS-heavy portals and bio-link hops | One `chromium.launch()` shared across the scheduler, max 2–3 queued tabs, `context.route('**/*.{png,jpg,jpeg,woff2,mp4}') → abort()` (verified Context7 pattern) + media-off launch args. Install with `--only-shell`/`headless shell` to keep the ARM image small; full `playwright` package only if headed debugging is needed (never on the VM). Confidence: HIGH |
 | Direct HTTP → Jina Reader + `cheerio` sanitize | `cheerio ^1.1`, `turndown ^7.2` (markdown), Jina Reader HTTP API | HTML → clean markdown, script/style/SVG/nav strip (85–90% token cut) | Fetch plain pages over direct HTTP first (no browser, no Jina quota); when the response is thin or JS-gated, call Jina Reader with `X-Engine: browser`; reserve the shared Playwright instance for the last fallback and inject it from the composition root so `@zod/sanitize` never imports `@zod/browser`. Run all fetched text through cheerio strip + length-cap before any LLM call. Crawl4AI is the self-hosted fallback if Jina throttles — do NOT run both. Confidence: MEDIUM (Jina free-tier limits shift; the sanitize pipeline itself is HIGH) |
 | LLM ladder SDKs: `groq-sdk` + `openai`-compatible client | `groq-sdk` latest; `openai ^4/5` as the compat client | Tiered free inference: Groq `openai/gpt-oss-120b`, then Mistral/Z.ai/NVIDIA/OpenRouter `:free` overflow | Tier 1 uses Groq's first-party SDK (verified Context7: `Groq.RateLimitError` + `Retry-After` headers — the baton-pass reads those) and every other provider shares one OpenAI-compatible adapter with a `baseURL` override. One `LlmRouter` interface, per-model 2D bucket counters, 429→next-bucket + `Retry-After` backoff, 413→length-stitch/summarize-and-retry. No Cerebras/GitHub Models/SambaNova path. Confidence: HIGH on SDK shapes; MEDIUM on exact model IDs (rotate quarterly — pin in config, not code) |
@@ -62,11 +60,10 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
-| `cloudflared` (systemd service) | Tunnel + Access → localhost PocketBase + dashboard | Run as systemd unit with `restart=always`; tunnel token in env, never in repo. Pin via apt repo `cloudflare-main`; auto-update on. |
-| PocketBase binary (host arch) | Hot DB server | Download `pocketbase_*_linux_arm64.zip` on ARM or `pocketbase_*_linux_amd64.zip` on x86_64 — `rebuild.sh` picks the right asset. Data dir + `pb_data` on the attached volume; nightly `sqlite3 .backup` to object storage. Serve behind `localhost:8090` only — never bind `0.0.0.0` (tunnel is the only ingress). |
+| Neon connection string (`DATABASE_URL` / `NEON_DATABASE_URL`) | Hot DB access | Required env for `@zod/neon-db` (createQueryFromEnv reads `DATABASE_URL ?? NEON_DATABASE_URL`). |
 | `r.jina.ai` key (free) + `JINA_API_KEY` | Reader API tier | Free tier suffices at this poll cadence; key raises rate limits vs keyless. |
 | Provider API keys (Mistral/Z.ai/NVIDIA/OpenRouter) | Tier-2 overflow auth | Any subset may be set; a missing key disables that bucket entirely. Groq is the only required LLM key. |
-| Linux VM (x86_64 or aarch64) | Free-tier or self-hosted host | Any provider with systemd and an attached volume. All stateful data lives on that volume so rebuild = reattach + reboot. |
+| Small no-card VPS (freevps.it.com / Altare) | Bot + scheduler host | Always-on no-card Linux host for the Discord bot and scheduler. |
 
 ## Monorepo Layout (prescribed)
 
@@ -121,8 +118,7 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 - Because all vendors sit behind the `LlmRouter` interface with per-bucket counters, not inline SDK calls
 - Keep PB as write-master + hot store; add read-replica via Litestream to object storage, dashboard reads replica
 - Because PB is SQLite-WAL under the hood — Litestream replication is a 10-line addition, not a migration
-- Reattach the volume on a fresh host, restore the `pb_data` backup, re-run the infra runbook (all state is in PocketBase)
-- Because compute is cattle (tunnel + systemd re-register) and state lives off-instance
+- Because compute is cattle (provider re-register) and state lives off-instance
 
 ## Version Compatibility
 
@@ -192,3 +188,9 @@ Do not make direct repo edits outside a GSD workflow unless the user explicitly 
 > Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
 > This section is managed by `generate-claude-profile` -- do not edit manually.
 <!-- GSD:profile-end -->
+
+<!-- Memory: never reintroduce the Cloudflare Tunnel + Zero Trust Access wall.
+     Current hosting topology: Vercel (Next.js dashboard pages + JSON API route
+     handlers), Neon (state, Postgres), small no-card VPS (Discord bot +
+     scheduler). Cloudflare Tunnel, cloudflared, and Access must not be
+     reintroduced in any future change. -->

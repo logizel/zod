@@ -3,15 +3,13 @@ import { parseEnv } from './env.js';
 
 const REQUIRED = {
   JINA_API_KEY: 'jina-test',
-  PB_SERVICE_EMAIL: 'owner@example.com',
-  PB_SERVICE_PASSWORD: 's3cret',
   GROQ_API_KEY: 'groq-test-key',
   DISCORD_TOKEN: 'discord-test-token',
 } as const;
 
 describe('parseEnv', () => {
   it('throws naming the missing key when required secrets are absent', () => {
-    expect(() => parseEnv({})).toThrow(/PB_SERVICE_EMAIL/);
+    expect(() => parseEnv({})).toThrow(/JINA_API_KEY/);
   });
 
   it('names each missing required secret individually', () => {
@@ -21,16 +19,20 @@ describe('parseEnv', () => {
     }
   });
 
-  it('applies loopback PB URL and info log-level defaults', () => {
+  it('applies info log-level default and empty DATABASE_URL when absent', () => {
     const parsed = parseEnv({ ...REQUIRED });
-    expect(parsed.PB_URL).toBe('http://127.0.0.1:8090');
     expect(parsed.LOG_LEVEL).toBe('info');
+    expect(parsed.DATABASE_URL).toBe('');
   });
 
-  it('accepts explicit PB URL and log-level overrides', () => {
-    const parsed = parseEnv({ ...REQUIRED, PB_URL: 'http://127.0.0.1:8091', LOG_LEVEL: 'debug' });
-    expect(parsed.PB_URL).toBe('http://127.0.0.1:8091');
+  it('accepts explicit log-level and DATABASE_URL overrides', () => {
+    const parsed = parseEnv({
+      ...REQUIRED,
+      LOG_LEVEL: 'debug',
+      DATABASE_URL: 'postgres://user:pass@host/db',
+    });
     expect(parsed.LOG_LEVEL).toBe('debug');
+    expect(parsed.DATABASE_URL).toBe('postgres://user:pass@host/db');
   });
 
   it('new channel keys default to empty string when absent, parseEnv still passes', () => {
@@ -63,26 +65,5 @@ describe('parseEnv', () => {
       OPERATOR_USER_IDS: '123456789,987654321',
     });
     expect(parsed.OPERATOR_USER_IDS).toBe('123456789,987654321');
-  });
-
-  it('ACCESS_OWNER_EMAIL explicitly set to empty string parses to empty', () => {
-    const parsed = parseEnv({ ...REQUIRED, ACCESS_OWNER_EMAIL: '' });
-    expect(parsed.ACCESS_OWNER_EMAIL).toBe('');
-  });
-
-  it('ACCESS_OWNER_EMAIL absent defaults to empty string', () => {
-    const parsed = parseEnv({ ...REQUIRED });
-    expect(parsed.ACCESS_OWNER_EMAIL).toBe('');
-  });
-
-  it('ACCESS_OWNER_EMAIL preserves a valid owner address', () => {
-    const parsed = parseEnv({ ...REQUIRED, ACCESS_OWNER_EMAIL: 'owner@example.com' });
-    expect(parsed.ACCESS_OWNER_EMAIL).toBe('owner@example.com');
-  });
-
-  it('ACCESS_OWNER_EMAIL rejects a malformed non-empty value', () => {
-    expect(() => parseEnv({ ...REQUIRED, ACCESS_OWNER_EMAIL: 'not-an-email' })).toThrow(
-      /ACCESS_OWNER_EMAIL/,
-    );
   });
 });

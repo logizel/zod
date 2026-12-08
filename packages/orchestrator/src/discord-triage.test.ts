@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('@zod/db-hot/machine-events', () => ({
+vi.mock('@zod/neon-db/machine-events', () => ({
   recordMachineEvent: vi.fn(),
 }));
 
-import type { DiscordInboxRow } from '@zod/db-hot/schema';
+import type { DiscordInboxRow } from '@zod/neon-db/schema';
 import {
   TRIAGE_CHANNELS,
   classifyByKeywords,

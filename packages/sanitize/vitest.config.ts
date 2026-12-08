@@ -10,8 +10,6 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     env: {
-      PB_SERVICE_EMAIL: 'test@example.com',
-      PB_SERVICE_PASSWORD: 'test-password',
       JINA_API_KEY: 'test-jina-key',
       GROQ_API_KEY: 'test-groq-key',
           DISCORD_TOKEN: 'test-discord-token',

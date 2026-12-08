@@ -12,16 +12,13 @@
       "path": "./packages/scheduler"
     },
     {
-      "path": "./packages/db-hot"
+      "path": "./packages/neon-db"
     },
     {
       "path": "./packages/dedup"
     },
     {
       "path": "./apps/scheduler"
-    },
-    {
-      "path": "./apps/dashboard-server"
     },
     {
       "path": "./apps/bot"

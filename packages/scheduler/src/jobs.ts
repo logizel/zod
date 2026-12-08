@@ -7,17 +7,14 @@
 // TickLogger is structural on purpose: the production pino Logger satisfies it,
 // while unit tests inject an in-memory fake — no secrets, no singletons.
 
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { precheck as runPrecheck, type HotStore, type TombstoneStore } from '@zod/dedup/precheck';
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import { attemptMerge, createMergeStore } from '@zod/dedup/merger';
 import { prefilter } from '@zod/scout';
 import { screenListing } from '@zod/scout/jobs-screen';
-import { resumeByUrl, advanceToStep2, recordFailure } from '@zod/db-hot/scratchpad';
-import { recordMachineEvent, type MachineEventInput } from '@zod/db-hot/machine-events';
-import type { Pipeline } from '@zod/db-hot/schema';
+import { resumeByUrl, advanceToStep2, recordFailure } from '@zod/neon-db/scratchpad';
+import { recordMachineEvent, type MachineEventInput } from '@zod/neon-db/machine-events';
+import type { Pipeline } from '@zod/neon-db/schema';
 import { fetch as fetchFacade } from '@zod/sanitize';
 import {
   list as listCtftime,
@@ -255,7 +252,7 @@ export const TRIAGE_JOBS: readonly StubJobDef[] = [
 /** MEM-05 midnight GC job registered through the single scheduler registry.
  *
  * Runs at IST midnight (+ jitter) with noOverlap single-flight semantics.
- * tickHandler calls purgeExpiredHeavyText in @zod/db-hot (telemetry.ts).
+ * tickHandler calls purgeExpiredHeavyText in @zod/neon-db (telemetry.ts).
  * The 25h-missing alert and Discord #🛠-ops-health wiring are deferred to
  * Wave 3 (D-14).
  */
@@ -331,12 +328,6 @@ export interface MetricsSink {
 
 export interface TickOptions {
   sink?: MetricsSink;
-  /**
-   * When set, tick done writes `<dir>/<job>.heartbeat` (`{job, at,
-   * durationMs}`, atomic tmp+rename) for the external silence watchdog.
-   * Best-effort: a failed write warns but never fails the tick.
-   */
-  heartbeatDir?: string;
   /** Injected hot store (PB fingerprint gate). */
   hot?: any;
   /** Injected tombstone store (PocketBase tombstone gate). */
@@ -354,28 +345,6 @@ export interface TickOptions {
   deps?: Record<string, any>;
   context?: Record<string, any>;
   clients?: Record<string, any>;
-}
-
-function writeHeartbeat(
-  dir: string,
-  job: string,
-  outcome: TickOutcome,
-  log: TickLogger,
-): void {
-  try {
-    mkdirSync(dir, { recursive: true });
-    const finalPath = join(dir, `${job}.heartbeat`);
-    const tmpPath = `${finalPath}.${Date.now()}.tmp`;
-    writeFileSync(
-      tmpPath,
-      JSON.stringify({ job, at: new Date().toISOString(), durationMs: outcome.durationMs }),
-    );
-    renameSync(tmpPath, finalPath);
-  } catch {
-    // Fail-safe direction: the watchdog observes staleness and pages, so a
-    // failed write must warn loudly but never kill the tick itself.
-    log.warn({ job }, 'heartbeat write failed (watchdog will observe staleness)');
-  }
 }
 
 /**
@@ -861,9 +830,6 @@ export async function runStubTick(
     meta: { candidates: candidates.length, durationMs },
   });
   opts.sink?.record({ job: def.name, phase: 'done', durationMs, at: new Date().toISOString() });
-  if (opts.heartbeatDir !== undefined) {
-    writeHeartbeat(opts.heartbeatDir, def.name, outcome, log);
-  }
   return outcome;
 }
 

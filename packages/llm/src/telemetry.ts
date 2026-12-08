@@ -2,9 +2,9 @@
 //
 // Upserts an agent_telemetry row on every bucket state transition so the
 // operator sees READY → 60s-COOLDOWN → READY via the dashboard SSE stream.
-// PocketBase collection shape comes from packages/db-hot/src/schema.ts.
+// Row shapes come from @zod/neon-db schema.
 
-import type { AgentTelemetryRow } from '@zod/db-hot/schema';
+import type { AgentTelemetryRow } from '@zod/neon-db/schema';
 
 interface TelemetryCollection {
   getFirstListItem(filter: string, options?: unknown): Promise<AgentTelemetryRow>;

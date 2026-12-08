@@ -53,9 +53,6 @@ function makeRows(): {
 }
 
 const requiredEnv = {
-  PB_URL: 'http://127.0.0.1:8090',
-  PB_SERVICE_EMAIL: 'owner@example.com',
-  PB_SERVICE_PASSWORD: 's3cret',
   JINA_API_KEY: 'jina-test',
   GROQ_API_KEY: 'groq-test',
   DISCORD_TOKEN: 'discord-test',
@@ -78,7 +75,6 @@ const requiredEnv = {
   SSE_VIEWER_CAP: '2',
   GC_ALERT_HOURS: '25',
   SSE_CONNECTION_TIMEOUT_MS: '120000',
-  ACCESS_OWNER_EMAIL: '',
   LOG_LEVEL: 'info' as const,
 };
 

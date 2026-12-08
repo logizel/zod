@@ -17,8 +17,8 @@ import type { Env } from '@zod/config';
 import { createLogger } from '@zod/logger';
 import { getClient } from './gateway.js';
 import { resolveChannel } from './router-service.js';
-import { createPbClient } from '@zod/db-hot';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import { createPbClient } from '@zod/neon-db';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import {
   extractMessage,
   hasPayload,

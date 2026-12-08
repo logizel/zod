@@ -8,11 +8,11 @@ vi.mock('./router-service.js', () => ({
   resolveChannel: hoisted.mockResolveChannel as unknown,
 }));
 
-vi.mock('@zod/db-hot/machine-events', () => ({
+vi.mock('@zod/neon-db/machine-events', () => ({
   recordMachineEvent: vi.fn(),
 }));
 
-import type { DiscordInboxRow } from '@zod/db-hot/schema';
+import type { DiscordInboxRow } from '@zod/neon-db/schema';
 import {
   buildRepostEmbed,
   buildRepostText,

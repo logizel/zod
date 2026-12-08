@@ -11,8 +11,8 @@
 
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import type { Env } from '@zod/config';
-import type { DiscordInboxImage, DiscordInboxRow } from '@zod/db-hot/schema';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import type { DiscordInboxImage, DiscordInboxRow } from '@zod/neon-db/schema';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import { resolveChannel } from './router-service.js';
 
 export interface RepostDeps {

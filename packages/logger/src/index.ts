@@ -17,7 +17,6 @@ export const REDACT_PATHS: string[] = [
   '*.secret',
   '*.cookie',
   '*.authToken',
-  'PB_SERVICE_PASSWORD',
   'JINA_API_KEY',
   'headers.authorization',
   'headers.cookie',

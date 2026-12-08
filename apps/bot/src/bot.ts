@@ -9,7 +9,7 @@
 // gateway-dependent jobs so both processes can share one registry module.
 
 import { parseEnv, type Env } from '@zod/config';
-import { createPbClient } from '@zod/db-hot';
+import { createPbClient } from '@zod/neon-db';
 import { createLogger, type Logger } from '@zod/logger';
 import { startGateway, type Client } from '@zod/discord-router/gateway';
 import { createRouterService, type RouterService } from '@zod/discord-router/router-service';

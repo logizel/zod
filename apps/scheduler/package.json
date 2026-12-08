@@ -12,7 +12,7 @@
     "@zod/config": "workspace:*",
     "@zod/logger": "workspace:*",
     "@zod/scheduler-registry": "workspace:*",
-    "@zod/db-hot": "workspace:*",
+    "@zod/neon-db": "workspace:*",
     "@zod/llm": "workspace:*",
     "@zod/discord-router": "workspace:*",
     "@zod/orchestrator": "workspace:*",

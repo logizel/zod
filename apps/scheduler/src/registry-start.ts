@@ -20,8 +20,8 @@ import {
   type RegistryHandle,
   type TickLogger,
 } from '@zod/scheduler-registry';
-import { createPbClient } from '@zod/db-hot';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import { createPbClient } from '@zod/neon-db';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import { runPersistentGc } from '@zod/scheduler-registry/gc';
 import { createOpsAlertSender } from '@zod/scheduler-registry/alerts';
 import { LlmRouter, writeBucketState, GatewayScheduler, type TelemetrySink } from '@zod/llm';

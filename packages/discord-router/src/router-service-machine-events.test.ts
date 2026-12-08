@@ -3,15 +3,12 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { processOpportunity } from './router-service.js';
-import type { OpportunityRow } from '@zod/db-hot/schema';
+import type { OpportunityRow } from '@zod/neon-db/schema';
 import type { Env } from '@zod/config';
 
-vi.mock('@zod/db-hot/scratchpad', () => ({ recordFailure: vi.fn() }));
+vi.mock('@zod/neon-db/scratchpad', () => ({ recordFailure: vi.fn() }));
 
 const testEnv = {
-  PB_URL: 'http://127.0.0.1:8090',
-  PB_SERVICE_EMAIL: 'owner@example.com',
-  PB_SERVICE_PASSWORD: 's3cret',
   JINA_API_KEY: 'jina-test',
   GROQ_API_KEY: 'groq-test-key',
   DISCORD_TOKEN: 'discord-test-token',

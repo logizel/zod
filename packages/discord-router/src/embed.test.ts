@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EmbedBuilder } from 'discord.js';
 import { buildAuditCard } from './embed.js';
-import type { Opportunity } from '@zod/db-hot/schema';
+import type { Opportunity } from '@zod/neon-db/schema';
 
 const baseFixture: Opportunity = {
   fingerprint_hash: 'abc123',

@@ -1,6 +1,0 @@
-{
-  "name": "@zod/dashboard",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Static multi-page dashboard served by @zod/dashboard-server behind the owner-only Zero Trust Access rule. No build step: the UI is framework-free by design."
-}

@@ -10,7 +10,7 @@
   "include": ["src"],
   "references": [
     { "path": "../config" },
-    { "path": "../db-hot" },
+    { "path": "../neon-db" },
     { "path": "../dedup" },
     { "path": "../discord-router" },
     { "path": "../llm" },

@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@zod/config": "workspace:*",
-    "@zod/db-hot": "workspace:*",
+    "@zod/neon-db": "workspace:*",
     "@zod/discord-router": "workspace:*",
     "@zod/logger": "workspace:*",
     "@zod/scheduler-registry": "workspace:*"

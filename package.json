@@ -10,9 +10,6 @@
   "scripts": {
     "build": "tsc -b tsconfig.json",
     "test": "vitest run",
-    "dev": "node scripts/dev-local.mjs",
-    "dev:local": "node scripts/dev-local.mjs",
-    "verify:local": "node scripts/verify-local.mjs",
     "dev:scheduler": "tsx apps/scheduler/src/index.ts",
     "start:scheduler": "node apps/scheduler/dist/index.js"
   },

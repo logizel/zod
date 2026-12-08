@@ -2,8 +2,8 @@
 //
 // sendOpsAlert(text) resolves the #🛠-ops-health Discord channel using the
 // CHANNEL_ID_ENV_KEYS pattern: env-ID-first (DISCORD_CHANNEL_OPS_HEALTH),
-// then exact-name fallback. Used for GC summaries/failures, tunnel up/down
-// transitions, watchdog heartbeats, and VM idle-reclaim alerts.
+// then exact-name fallback. Used for GC summaries/failures and job
+// transition alerts.
 // Secrets stay in env only — never logged, never embedded in alert text.
 
 import type { Env } from '@zod/config';

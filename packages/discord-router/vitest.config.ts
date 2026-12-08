@@ -10,8 +10,6 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     env: {
-      PB_SERVICE_EMAIL: 'test@example.com',
-      PB_SERVICE_PASSWORD: 'test-password',
       JINA_API_KEY: 'test-jina-key',
       GROQ_API_KEY: 'test-groq-key',
           DISCORD_TOKEN: 'test-discord-token',
@@ -20,9 +18,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@zod/config': resolve(here, '../config/src/env.ts'),
-      '@zod/db-hot$': resolve(here, '../db-hot/src/client.ts'),
-      '@zod/db-hot/schema': resolve(here, '../db-hot/src/schema.ts'),
-      '@zod/db-hot/scratchpad': resolve(here, '../db-hot/src/scratchpad.ts'),
+      '@zod/neon-db$': resolve(here, '../neon-db/src/index.ts'),
+      '@zod/neon-db/schema': resolve(here, '../neon-db/src/schema.ts'),
+      '@zod/neon-db/scratchpad': resolve(here, '../neon-db/src/scratchpad.ts'),
       '@zod/sanitize$': resolve(here, '../sanitize/src/index.ts'),
       '@zod/sanitize/fetch': resolve(here, '../sanitize/src/fetch.ts'),
       '@zod/net-guard': resolve(here, '../net-guard/src/index.ts'),

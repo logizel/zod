@@ -9,7 +9,7 @@
 // (e.g. the kelektiv/* git-shorthand family, which lacks this API).
 
 import cron, { type ScheduledTask, type TaskFn } from 'node-cron';
-import { recordMachineEvent } from '@zod/db-hot/machine-events';
+import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import {
   SCHEDULER_TIMEZONE,
   STUB_JOBS,
@@ -63,11 +63,6 @@ export interface RegisterOptions
   extends Pick<TickOptions, 'pb' | 'hot' | 'tombstones' | 'fetch'> {
   /** Metrics destination for start/done/skip tick records. */
   sink?: MetricsSink;
-  /**
-   * Heartbeat directory for tick-done files the watchdog reads. Defaults to
-   * SCHEDULER_HEARTBEAT_DIR; unset skips heartbeat writes (dev/test).
-   */
-  heartbeatDir?: string;
   /** Injected candidate sources keyed by source name (live path). */
   candidateSources?: Record<string, CandidateSource>;
 }
@@ -168,13 +163,11 @@ export function registerStubJobs(
   opts: RegisterOptions = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = STUB_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
       () => runStubTick(def, log, {
         sink: opts.sink,
-        heartbeatDir,
         candidateSources: opts.candidateSources,
         pb: opts.pb,
         hot: opts.hot,
@@ -217,11 +210,10 @@ function registerGatewayJobSet(
   },
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = defs.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runGatewayTick(def, log, { sink: opts.sink, heartbeatDir, tickHandler: opts.tickHandler, pb: opts.pb }),
+      () => runGatewayTick(def, log, { sink: opts.sink, tickHandler: opts.tickHandler, pb: opts.pb }),
       {
         name: def.name,
         timezone: SCHEDULER_TIMEZONE,
@@ -292,13 +284,11 @@ export function registerPollJobs(
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = JOB_POLL_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
       () => runStubTick(def, log, {
         sink: opts.sink,
-        heartbeatDir,
         candidateSources: opts.candidateSources,
         pb: opts.pb,
         hot: opts.hot,
@@ -340,11 +330,10 @@ export function registerAuditDrain(
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = AUDIT_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runGatewayTick(def, log, { sink: opts.sink, heartbeatDir, tickHandler: opts.tickHandler, pb: opts.pb }),
+      () => runGatewayTick(def, log, { sink: opts.sink, tickHandler: opts.tickHandler, pb: opts.pb }),
       {
         name: def.name,
         timezone: SCHEDULER_TIMEZONE,
@@ -373,7 +362,7 @@ export function registerAuditDrain(
 /** Register the MEM-05 midnight GC job via an injected tickHandler.
  *
  * The tickHandler (provided by the caller, e.g. registry-start.ts) calls
- * purgeExpiredHeavyText in @zod/db-hot. Scheduler stays agnostic of GC
+ * purgeExpiredHeavyText in @zod/neon-db. Scheduler stays agnostic of GC
  * internals — cycle-free, same as registerAuditDrain/registerGatewayJobs.
  */
 export function registerGcJob(
@@ -384,11 +373,10 @@ export function registerGcJob(
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = GC_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runGatewayTick(def, log, { sink: opts.sink, heartbeatDir, tickHandler: opts.tickHandler, pb: opts.pb }),
+      () => runGatewayTick(def, log, { sink: opts.sink, tickHandler: opts.tickHandler, pb: opts.pb }),
       {
         name: def.name,
         timezone: SCHEDULER_TIMEZONE,
@@ -428,11 +416,10 @@ export function registerTriageJob(
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const heartbeatDir = opts.heartbeatDir ?? process.env['SCHEDULER_HEARTBEAT_DIR'];
   const tasks = TRIAGE_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runGatewayTick(def, log, { sink: opts.sink, heartbeatDir, tickHandler: opts.tickHandler, pb: opts.pb }),
+      () => runGatewayTick(def, log, { sink: opts.sink, tickHandler: opts.tickHandler, pb: opts.pb }),
       {
         name: def.name,
         timezone: SCHEDULER_TIMEZONE,
