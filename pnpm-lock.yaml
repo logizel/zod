@@ -309,6 +309,9 @@ importers:
       '@zod/logger':
         specifier: workspace:*
         version: link:../logger
+      '@zod/neon-db':
+        specifier: workspace:*
+        version: link:../neon-db
       '@zod/sanitize':
         specifier: workspace:*
         version: link:../sanitize
@@ -365,6 +368,9 @@ importers:
       '@zod/discord-router':
         specifier: workspace:*
         version: link:../discord-router
+      '@zod/logger':
+        specifier: workspace:*
+        version: link:../logger
       '@zod/neon-db':
         specifier: workspace:*
         version: link:../neon-db

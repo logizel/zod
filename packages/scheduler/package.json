@@ -34,7 +34,8 @@
     "@zod/scout": "workspace:*",
     "@zod/neon-db": "workspace:*",
     "@zod/sanitize": "workspace:*",
-    "@zod/discord-router": "workspace:*"
+    "@zod/discord-router": "workspace:*",
+    "@zod/logger": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9",

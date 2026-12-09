@@ -10,6 +10,7 @@ declare function setTimeout(handler: (...args: unknown[]) => void, timeout: numb
 declare function clearTimeout(id: unknown): void;
 declare function setInterval(handler: (...args: unknown[]) => void, timeout: number): unknown;
 declare function clearInterval(id: unknown): void;
+declare var fetch: (input: string | URL, init?: RequestInit) => Promise<Response>;
 
 declare module 'node:fs' {
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;

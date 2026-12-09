@@ -21,6 +21,7 @@
     "@zod/discord-router": "workspace:*",
     "@zod/llm": "workspace:*",
     "@zod/logger": "workspace:*",
+    "@zod/neon-db": "workspace:*",
     "@zod/sanitize": "workspace:*",
     "@zod/scout": "workspace:*",
     "@zod/scheduler-registry": "workspace:*",
