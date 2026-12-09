@@ -7,7 +7,7 @@ import {
   GATEWAY_JOBS,
   JOB_POLL_JOBS,
   AUDIT_JOBS,
-  STUB_JOBS,
+  DOMAIN_POLL_JOBS,
   GC_JOBS,
   TRIAGE_JOBS,
   DELIVERY_JOBS,
@@ -16,7 +16,7 @@ import {
   registerAuditDrain,
   registerGcJob,
   registerTriageJob,
-  registerStubJobs,
+  registerDomainPollJobs,
   runGatewayTick,
   SCHEDULER_TIMEZONE,
   type MetricsSink,
@@ -372,8 +372,8 @@ describe('job poll jobs registered via single registry', () => {
     });
   });
 
-  it('portal-* STUB_JOBS entries: 7 entries with staggered expressions', () => {
-    const portalJobs = STUB_JOBS.filter((j) => j.name.startsWith('portal-'));
+  it('portal-* DOMAIN_POLL_JOBS entries: 7 entries with staggered expressions', () => {
+    const portalJobs = DOMAIN_POLL_JOBS.filter((j) => j.name.startsWith('portal-'));
     expect(portalJobs).toHaveLength(7);
     const portalNames = portalJobs.map((j) => j.name).sort();
     expect(portalNames).toEqual([
@@ -400,7 +400,7 @@ describe('assertSchedulerGuards covers all six job tables', () => {
   it('assertSchedulerGuards passes against real cron for all six tables', () => {
     expect(() => assertSchedulerGuards(cron)).not.toThrow();
     for (const def of [
-      ...STUB_JOBS,
+      ...DOMAIN_POLL_JOBS,
       ...GATEWAY_JOBS,
       ...JOB_POLL_JOBS,
       ...AUDIT_JOBS,
@@ -418,7 +418,7 @@ describe('assertSchedulerGuards covers all six job tables', () => {
   });
 
   it('all five tables have noOverlap + jitter on every entry', () => {
-    for (const def of [...STUB_JOBS, ...GATEWAY_JOBS, ...JOB_POLL_JOBS, ...AUDIT_JOBS, ...GC_JOBS]) {
+    for (const def of [...DOMAIN_POLL_JOBS, ...GATEWAY_JOBS, ...JOB_POLL_JOBS, ...AUDIT_JOBS, ...GC_JOBS]) {
       expect(def.maxRandomDelayMs).toBeGreaterThan(0);
       expect(def.expression).toBeTruthy();
       expect(def.name).toMatch(/\S/);

@@ -6,7 +6,7 @@
 // Below the bar → possible_dupe flag only, never a merge.
 //
 // The MergeStore port is structural — this module imports nothing from
-// db-hot. createMergeStore wires PocketBase at the caller layer.
+// db-hot. createMergeStore wires Neon at the caller layer.
 
 import { stringSimilarity as similarity } from 'string-similarity-js';
 import { hashUrl, normalizeUrl } from './fingerprint.js';

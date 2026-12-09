@@ -1,13 +1,13 @@
 # Zod — Autonomous Opportunity-Intelligence Swarm
 
-Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits, deduplicates, and routes high-signal technical opportunities across three parallel pipelines: tech events/hackathons, fresher/intern jobs, and zero-cost developer perks. It exposes a split-channel interface: a Discord bot for routed alerts across 10 channels plus a locked real-time web telemetry dashboard (read-only v1).
+Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits, deduplicates, and routes high-signal technical opportunities across three parallel pipelines: tech events/hackathons, fresher/intern jobs, and zero-cost developer perks. It exposes a split-channel interface: a Discord bot for routed alerts across 10 channels plus a read-only web telemetry dashboard (polling, no auth wall in v1).
 
 **Core Value:** Only verified, deduplicated, high-signal opportunities reach Discord — every online event has audited cash ≥₹1,00,000 or a real perk with India shipping, every job is true 0–1yr/intern, every alert links the official source.
 
 ## Constraints
 
 - **Cost**: Zero monthly infra + LLM — permanent free tiers only
-- **Compute**: Discord bot + scheduler on a small no-card VPS (freevps.it.com / Altare), 24/7; dashboard pages + JSON APIs on Vercel (Hobby); state on Neon (free Postgres)
+- **Compute**: Discord bot + scheduler on a small always-on no-card VPS (Altare Always Free — 6 GB / 150% CPU / 10 GB disk — is the verified option), 24/7; dashboard pages + JSON APIs on Vercel (Hobby); state on Neon (free Postgres)
 - **Hop**: Link-Hopper hard max 2 hops (Feed → Aggregator → Official/ATS)
 - **Browser**: 1 shared instance, max 2–3 queued tabs, media loading off
 - **Polling**: Events 15–30m, DK/Udupi 2–4h, Jobs 30–60m, X/LI 45–90m jitter
@@ -17,35 +17,36 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 ## Architecture
 
 ```
-┌─────────────┐      ┌──────────────────┐      ┌─────────────────┐
-│   Discord   │◄────►│   Bot Process    │◄────►│  PocketBase     │
-│   Gateway   │      │ (gateway + relay │      │  (hot store)    │
-│             │      │  + reminders)    │      │                 │
-└─────────────┘      └──────────────────┘      └─────────────────┘
-                                         │
-                                         ▼
-                              ┌──────────────────┐
-                              │  Scheduler       │
-                              │  (polling +      │
-                              │   audit drain +  │
-                              │   GC + timers)   │
-                              └──────────────────┘
-                                         │
-                                         ▼
-                              ┌──────────────────┐
-                              │  Neon (Postgres)  │
-                              │  (single store:  │
-                              │  opps, telemetry,│
-                              │  tombstones,     │
-                              │  taste rules)    │
-                              └──────────────────┘
-                                         │
-                                         ▼
-                              ┌──────────────────┐
-                              │  Dashboard       │
-                              │  (boards)         │
-                              └──────────────────┘
+┌─────────────┐      ┌──────────────────┐
+│   Discord   │◄────►│   Bot Process    │──┐
+│   Gateway   │      │ (gateway + relay │  │
+│             │      │  + reminders)    │  │
+└─────────────┘      └──────────────────┘  │
+                                           ▼
+                                ┌──────────────────┐
+                                │  Neon (Postgres) │
+                                │  7 tables:       │
+                                │  opportunities,  │
+                                │  telemetry,      │
+                                │  machine_events, │
+                                │  scratchpad,     │
+                                │  tombstones,     │
+                                │  taste_rules,    │
+                                │  discord_inbox   │
+                                └──────────────────┘
+                                   ▲            ▲
+                                   │            │
+                    ┌──────────────┘            └──────────────┐
+                    │                                          │
+          ┌──────────────────┐                     ┌──────────────────┐
+          │   Scheduler      │                     │  Dashboard       │
+          │ (polling + audit │                     │  (Vercel/Next.js │
+          │  drain + GC +    │                     │   read-only,     │
+          │  bucket timers)  │                     │   polls JSON)    │
+          └──────────────────┘                     └──────────────────┘
 ```
+
+There is no PocketBase, no Cloudflare Tunnel, and no SSE. Neon is the single store; the dashboard is stateless and never writes.
 
 ### Process Ownership
 
@@ -53,13 +54,14 @@ Zod is a self-hosted, 24/7 autonomous multi-agent system that discovers, audits,
 |---------|-----------------|
 | **Bot** | Discord gateway, audited-row router, relay, reminders, delivery jobs |
 | **Scheduler** | Polling, audit drain, GC, headless bucket timers |
-| **Dashboard** | Audit boards, ops alerts |
+| **Dashboard** | Read-only boards + telemetry (polls Neon; no writes, no Discord) |
 
 ## Technology Stack
 
 - Node.js 22 LTS (Iron) + TypeScript ~5.9 + pnpm workspaces 10.x
 - discord.js v14 — Discord Gateway bot
 - Neon (free Postgres) — single durable store (opportunities, telemetry, tombstones, taste rules) via `@neondatabase/serverless`
+- Next.js 15 + React 19 — Vercel dashboard (8 pages + 8 JSON route handlers, polling only, no SSE)
 - Playwright Chromium (headless shell) — shared browser for JS-heavy portals
 - kelektiv/node-cron v4 — poll schedulers with noOverlap + jitter
 - zod v4 — runtime validation

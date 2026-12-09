@@ -7,7 +7,7 @@
  *   2. Keyword command: `!rule <kind> <text>` in #🧠-bot-training-chat
  *   3. DM to bot: operator DMs the bot a rule command
  *
- * All three create/update taste_rules rows in PocketBase with a `source`
+ * All three create/update taste_rules rows in Neon with a `source`
  * field for observability, and post a confirmation reply in the originating
  * channel (never a DM — per Pitfall 9).
  *
@@ -28,7 +28,7 @@ export interface TasteIngestionHandler {
 export interface TasteIngestionDeps {
   env: Env;
   log: ReturnType<typeof createLogger>;
-  /** Injected PocketBase client (tests inject a mock). */
+  /** Injected Neon db client (tests inject a mock). */
   pb?: any;
   /** Injected discord.js Client (tests inject a mock). */
   client?: any;
@@ -40,7 +40,7 @@ function isNotFound(err: unknown): boolean {
 }
 
 /**
- * Write a taste rule to PocketBase. Duplicate kind+rule pairs are a no-op so
+ * Write a taste rule to Neon. Duplicate kind+rule pairs are a no-op so
  * repeated reactions/commands cannot grow the prompt-injection list. Never
  * throws: taste-rule capture is advisory and must not break the gateway.
  */
@@ -74,7 +74,7 @@ async function writeTasteRule(
       });
     }
   } catch (err) {
-    log.warn({ err: String(err), source: 'taste_rule_pb' }, 'PocketBase taste-rule write failed');
+    log.warn({ err: String(err), source: 'taste_rule_pb' }, 'taste-rule write failed');
   }
 }
 

@@ -18,7 +18,7 @@ type TelemetryWriteInput = Omit<BucketStateInput, 'slot' | 'step' | 'url'>;
 
 export interface GatewaySchedulerOpts {
   router: LlmRouter;
-  /** PocketBase handle for telemetry writes (injected; tests use fakes). */
+  /** Neon db handle for telemetry writes (injected; tests use fakes). */
   pb: unknown;
   /** Rolling agent slot id (e.g. "auditor-events-1"). */
   slot: string;

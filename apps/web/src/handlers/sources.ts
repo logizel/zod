@@ -56,11 +56,11 @@ const KNOWN_SOURCES: Array<{ name: string; label: string; kind: SourceKind }> = 
   { name: 'portal-meetup', label: 'Meetup', kind: 'portal' },
   { name: 'jobs-poll', label: 'Jobs sources', kind: 'jobs' },
   { name: 'loot-watchlist', label: 'Loot vendors', kind: 'loot' },
-  { name: 'local-stub', label: 'DK / Udupi domains', kind: 'local' },
-  { name: 'social-stub', label: 'X / LinkedIn', kind: 'social' },
+  { name: 'local-poll', label: 'DK / Udupi domains', kind: 'local' },
+  { name: 'social-poll', label: 'X / LinkedIn', kind: 'social' },
 ];
 
-/** Escape a value for a PocketBase filter expression. */
+/** Escape a value for a facade (PocketBase-style) filter expression. */
 function quote(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
@@ -80,7 +80,7 @@ function isToday(iso: string, nowMs: number): boolean {
 export function sourceNameFromEvent(event: MachineEventDto): string {
   const job = event.meta?.['job'];
   if (typeof job === 'string' && job) return job;
-  // runStubTick emits tool "job.<name>" + trace "job:<name>" (no meta.job);
+  // runPollTick emits tool "job.<name>" + trace "job:<name>" (no meta.job);
   // older scheduler.tick rows used the "job-<name>" trace prefix.
   if (event.tool.startsWith('job.')) return event.tool.slice('job.'.length);
   if (event.trace_id.startsWith('job-')) return event.trace_id.slice('job-'.length);
@@ -227,7 +227,7 @@ export async function handleSources(
       eventRows: [...perSource, ...otherJobs],
       nowMs: opts.nowMs,
     });
-    const socialCard = body.sources.find((source) => source.name === 'social-stub');
+    const socialCard = body.sources.find((source) => source.name === 'social-poll');
     if (socialCard) {
       if (socialFetch.url) socialCard.lastTarget = socialFetch.url;
       // A skipped/errored fetch is credential- or wall-related and actionable

@@ -67,7 +67,7 @@ export function parseMachineEventsQuery(query: string): MachineEventsQuery {
   return MachineEventsQuerySchema.parse(params);
 }
 
-/** Escape a value for a PocketBase filter expression. */
+/** Escape a value for a facade (PocketBase-style) filter expression. */
 function quote(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }

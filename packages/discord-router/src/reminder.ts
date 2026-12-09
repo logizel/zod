@@ -27,7 +27,7 @@ export interface ReminderTickResult {
 export interface ReminderDeps {
   env: Env;
   log: ReturnType<typeof createLogger>;
-  /** Injected PocketBase client (tests inject a mock). */
+  /** Injected Neon db client (tests inject a mock). */
   pb?: any;
   /** Injected discord.js Client (tests inject a mock). */
   client?: any;

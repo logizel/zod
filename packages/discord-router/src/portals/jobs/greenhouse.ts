@@ -13,12 +13,14 @@
 import { PollCandidate } from '../ctftime.js';
 import { validateUrl } from '@zod/net-guard';
 
-// Greenhouse board token for the configured employer. In production this is
-// injected from config; here it is a placeholder for the tracer slice.
-const GREENHOUSE_BOARD_TOKEN = 'zod'; // placeholder — replaced by config in 05-02
+// No default board token: a placeholder would poll a real ATS for a company
+// that does not exist. Board slugs come from learned boards (boards.ts) or an
+// explicit `board` argument; without one there is nothing to poll.
+const GREENHOUSE_BOARD_TOKEN = '';
 
 export async function list(opts?: { since?: Date; board?: string }): Promise<PollCandidate[]> {
   const board = opts?.board ?? GREENHOUSE_BOARD_TOKEN;
+  if (!board) return [];
   const url = new URL(
     `https://boards-api.greenhouse.io/v1/boards/${board}/jobs?content=true`,
   );

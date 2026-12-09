@@ -23,7 +23,7 @@ export interface MachineEventPb {
 }
 
 export interface MachineEventWriterOptions {
-  /** Maximum concurrent PocketBase create requests. Default 5. */
+  /** Maximum concurrent Neon create requests. Default 5. */
   maxInFlight?: number;
   /** Delay before the buffered queue flushes. Default 40ms. */
   flushDelayMs?: number;
@@ -78,7 +78,7 @@ function errorText(error: unknown): string {
 }
 
 /**
- * Buffered writer bound to one PocketBase client. Use one per process; the
+ * Buffered writer bound to one Neon db client. Use one per process; the
  * module-level `recordMachineEvent` keeps a WeakMap of default writers.
  */
 export class MachineEventWriter {
@@ -231,7 +231,7 @@ export class MachineEventWriter {
 
 const defaultWriters = new WeakMap<MachineEventPb, MachineEventWriter>();
 
-/** Shared writer for a PocketBase client (created on first use). */
+/** Shared writer for a Neon db client (created on first use). */
 export function getMachineEventWriter(
   pb: MachineEventPb,
   options: MachineEventWriterOptions = {},

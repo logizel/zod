@@ -1,5 +1,5 @@
 // Scheduler machine events (the Glass feed's dedup/scout/fetch rows).
-// Fake PocketBase; no network calls.
+// Fake Neon db client; no network calls.
 
 import { describe, expect, it } from 'vitest';
 import { runPollTick } from './jobs.js';

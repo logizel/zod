@@ -51,7 +51,7 @@ export async function createTombstoneIfAbsent(
 ): Promise<'created' | 'exists'> {
   const coll = pb.collection('tombstone_ledger') as TombstoneCollection;
 
-  // Pre-check when the client supports filtered reads (real PocketBase does).
+  // Pre-check when the client supports filtered reads (the Neon client does).
   if (typeof coll.getFirstListItem === 'function') {
     try {
       const escaped = input.url_hash.replace(/'/g, "''");

@@ -45,7 +45,7 @@ export interface CompleteResult {
   reason?: string;    // why no verdict was produced (bucket exhaustion)
 }
 
-/** Structural sink for bucket telemetry writes (decouples router from PocketBase type). */
+/** Structural sink for bucket telemetry writes (decouples router from the db client type). */
 export interface TelemetrySink {
   writeBucketState: (input: BucketStateInput) => Promise<void>;
   /**

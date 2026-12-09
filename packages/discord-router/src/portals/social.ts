@@ -302,7 +302,7 @@ export interface SocialSourceOptions {
   maxCandidates?: number;
 }
 
-/** Social CandidateSource factory — plugs into runStubTick via candidateSources. */
+/** Social CandidateSource factory — plugs into runPollTick via candidateSources. */
 export function createSocialSource(options: SocialSourceOptions = {}): CandidateSource {
   const targets = options.targets ?? DEFAULT_SOCIAL_TARGETS;
   const jitterMs = options.jitterMs ?? (() => 30_000 + Math.random() * 60_000);

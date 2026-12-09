@@ -171,7 +171,7 @@ describe('MachineEventWriter', () => {
     expect(String(pb.rows[1].detail)).toContain('boom');
   });
 
-  it('never throws from record when PocketBase create fails', async () => {
+  it('never throws from record when the Neon create fails', async () => {
     const errors: unknown[] = [];
     const pb: MachineEventPb = {
       collection: () => ({

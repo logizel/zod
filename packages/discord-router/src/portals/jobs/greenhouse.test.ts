@@ -39,7 +39,7 @@ describe('greenhouse adapter (api mode)', () => {
       ),
     );
 
-    const result = await list();
+    const result = await list({ board: 'acme' });
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({
       url: 'https://boards.greenhouse.io/acme/jobs/1',
@@ -56,7 +56,7 @@ describe('greenhouse adapter (api mode)', () => {
 
   it('non-ok response returns empty array, never throws', async () => {
     mockFetch.mockResolvedValueOnce(new Response('error', { status: 500 }));
-    const result = await list();
+    const result = await list({ board: 'acme' });
     expect(result).toEqual([]);
   });
 

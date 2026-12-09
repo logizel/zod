@@ -1,5 +1,5 @@
 // Orchestrator machine events (the Glass feed's verdict rows).
-// Fake PocketBase; no network, no LLM quota.
+// Fake Neon db client; no network, no LLM quota.
 
 import { describe, expect, it, vi } from 'vitest';
 import { drainStep2Rows } from './orchestrator.js';

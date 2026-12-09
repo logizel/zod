@@ -19,7 +19,7 @@ export interface HotStore {
   hasFingerprint(fingerprint: string): Promise<boolean>;
 }
 
-/** Tombstone port: single-row hash-key read (PocketBase tombstone_ledger). */
+/** Tombstone port: single-row hash-key read (Neon tombstone_ledger). */
 export interface TombstoneRef {
   url_hash: string;
   fingerprint: string;

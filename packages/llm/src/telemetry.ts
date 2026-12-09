@@ -14,7 +14,7 @@ interface TelemetryCollection {
   update(id: string, data: Record<string, unknown>): Promise<AgentTelemetryRow | void>;
 }
 
-/** Minimal structural PocketBase surface — decouples from the pocketbase package type. */
+/** Minimal structural db surface — decouples from any vendor SDK type. */
 interface PbLike {
   collection(name: string): TelemetryCollection;
 }

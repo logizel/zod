@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import cron, { type ScheduledTask, type TaskFn } from 'node-cron';
 import {
   assertSchedulerGuards,
-  registerStubJobs,
-  runStubTick,
+  registerDomainPollJobs,
+  runPollTick,
   SCHEDULER_TIMEZONE,
-  STUB_JOBS,
+  DOMAIN_POLL_JOBS,
   type MetricsSink,
   type SchedulerModule,
   type TickLogger,
@@ -98,25 +98,25 @@ function makeFakeScheduler(taskImpl: Partial<CapturedSchedule> = {}): {
   return { mod, calls };
 }
 
-describe('registry registers stub + portal jobs', () => {
-  it('schedules all STUB_JOBS with timezone, overlap guard, and jitter', () => {
+describe('registry registers domain + portal jobs', () => {
+  it('schedules all DOMAIN_POLL_JOBS with timezone, overlap guard, and jitter', () => {
     const { log } = makeFakeLogger();
     const { mod, calls } = makeFakeScheduler();
 
-    const handle = registerStubJobs(log, mod);
+    const handle = registerDomainPollJobs(log, mod);
 
     // The boot probe ('guard-probe') also flows through schedule() — all jobs
-    // in STUB_JOBS (2 local/social + 7 portal) are the calls carrying job names.
+    // in DOMAIN_POLL_JOBS (2 local/social + 7 portal) are the calls carrying job names.
     const jobCalls = calls.filter((c) => c.options['name'] !== 'guard-probe');
-    expect(handle.tasks).toHaveLength(STUB_JOBS.length);
-    expect(jobCalls).toHaveLength(STUB_JOBS.length);
-    expect(jobCalls.map((c) => c.options['name'])).toEqual(STUB_JOBS.map((j) => j.name));
-    expect(jobCalls.map((c) => c.expression)).toEqual(STUB_JOBS.map((j) => j.expression));
+    expect(handle.tasks).toHaveLength(DOMAIN_POLL_JOBS.length);
+    expect(jobCalls).toHaveLength(DOMAIN_POLL_JOBS.length);
+    expect(jobCalls.map((c) => c.options['name'])).toEqual(DOMAIN_POLL_JOBS.map((j) => j.name));
+    expect(jobCalls.map((c) => c.expression)).toEqual(DOMAIN_POLL_JOBS.map((j) => j.expression));
     for (const [index, call] of jobCalls.entries()) {
       expect(call.options['timezone']).toBe(SCHEDULER_TIMEZONE);
       expect(call.options['timezone']).toBe('Asia/Kolkata');
       expect(call.options['noOverlap']).toBe(true);
-      expect(call.options['maxRandomDelay']).toBe(STUB_JOBS[index]?.maxRandomDelayMs);
+      expect(call.options['maxRandomDelay']).toBe(DOMAIN_POLL_JOBS[index]?.maxRandomDelayMs);
     }
     // every task started, every overlap handler attached
     for (const call of jobCalls) {
@@ -134,15 +134,15 @@ describe('registry registers stub + portal jobs', () => {
     const { log, records } = makeFakeLogger();
     const { mod, calls } = makeFakeScheduler();
 
-    registerStubJobs(log, mod);
+    registerDomainPollJobs(log, mod);
     for (const call of calls) {
       call.handlers['execution:overlap']?.();
     }
 
     const warnings = records.filter((r) => r.level === 'warn');
-    expect(warnings).toHaveLength(STUB_JOBS.length);
+    expect(warnings).toHaveLength(DOMAIN_POLL_JOBS.length);
     expect(warnings.map((w) => w.bindings['job']).sort()).toEqual(
-      [...STUB_JOBS.map((j) => j.name)].sort(),
+      [...DOMAIN_POLL_JOBS.map((j) => j.name)].sort(),
     );
     for (const warning of warnings) {
       expect(warning.msg).toMatch(/previous run pending/);
@@ -150,7 +150,7 @@ describe('registry registers stub + portal jobs', () => {
   });
 
   it('registers the required per-job cadence and jitter table', () => {
-    const table = STUB_JOBS.map((j) => [j.name, j.expression, j.maxRandomDelayMs]);
+    const table = DOMAIN_POLL_JOBS.map((j) => [j.name, j.expression, j.maxRandomDelayMs]);
     // 2 local/social jobs + 7 portal jobs = 9 total
     expect(table).toHaveLength(9);
     // All portal jobs have maxRandomDelayMs = 5 minutes
@@ -161,8 +161,8 @@ describe('registry registers stub + portal jobs', () => {
     }
     // Local/social live jobs retain their cadence
     const names = table.map((row) => row[0]);
-    expect(names).toContain('local-stub');
-    expect(names).toContain('social-stub');
+    expect(names).toContain('local-poll');
+    expect(names).toContain('social-poll');
     expect(names).toContain('portal-ctftime');
     expect(names).toContain('portal-clist');
     expect(names).toContain('portal-unstop');
@@ -250,7 +250,7 @@ describe('forced overlap proof (D-27)', () => {
   );
 });
 
-describe('stub tick metrics sink', () => {
+describe('poll tick metrics sink', () => {
   it('writes start and done records with durationMs to the injected sink', async () => {
     const { log } = makeFakeLogger();
     const records: TickRecord[] = [];
@@ -260,8 +260,8 @@ describe('stub tick metrics sink', () => {
       },
     };
 
-    const firstJob = STUB_JOBS[0]!.name;
-    const outcome = await runStubTick(STUB_JOBS[0] as (typeof STUB_JOBS)[number], log, { sink });
+    const firstJob = DOMAIN_POLL_JOBS[0]!.name;
+    const outcome = await runPollTick(DOMAIN_POLL_JOBS[0] as (typeof DOMAIN_POLL_JOBS)[number], log, { sink });
 
     expect(records.map((r) => r.phase)).toEqual(['start', 'done']);
     expect(records[0]?.job).toBe(firstJob);

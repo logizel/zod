@@ -1,5 +1,5 @@
 // BucketRegistry tests — cooldown, daily-cap, canFire, self-recovery, tiers.
-// No network, no PocketBase — pure state machine.
+// No network, no database — pure state machine.
 
 import { describe, expect, it } from 'vitest';
 import { BucketRegistry, BucketState, type BucketDef } from './bucket.js';

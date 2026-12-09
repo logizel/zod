@@ -412,7 +412,7 @@ describe('attemptMerge — scope guard', () => {
 // ---------------------------------------------------------------------------
 
 describe('createMergeStore — PB-fake backing', () => {
-  it('findCandidates bounded args + tombstone write goes to PocketBase', async () => {
+  it('findCandidates bounded args + tombstone write goes to Neon', async () => {
     const getListMock = vi.fn(async (_page: number, _perPage: number, _opts?: unknown): Promise<{ items: any[]; totalItems: number }> => ({ items: [], totalItems: 0 }));
     const createMock = vi.fn(async (_data: any) => ({}));
     const updateMock = vi.fn(async (_id: string, _data: any) => ({}));
@@ -443,7 +443,7 @@ describe('createMergeStore — PB-fake backing', () => {
     expect(getListCall[1]).toBe(50); // page size = limit
     expect(String((getListCall[2] as { filter?: string })?.filter)).toContain("pipeline = 'events'");
 
-    // Tombstone write uses the same PocketBase handle.
+    // Tombstone write uses the same Neon db handle.
     if (result.merged) {
       expect(pb.collection).toHaveBeenCalledWith('tombstone_ledger');
       expect(createMock).toHaveBeenCalled();

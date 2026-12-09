@@ -74,7 +74,7 @@ describe('loadTasteRules', () => {
     expect(rules).toEqual([]);
   });
 
-  it('degrades to no rules when the PocketBase read throws', async () => {
+  it('degrades to no rules when the Neon read throws', async () => {
     const { pb } = makePb({ getListOverride: async () => { throw new Error('pb down'); } });
     await expect(loadTasteRules(pb as any)).resolves.toEqual([]);
   });

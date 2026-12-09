@@ -18,7 +18,7 @@ import { createLogger, type Logger } from '@zod/logger';
 const log = createLogger('info').child({ component: 'orchestrator/integration' });
 
 export interface OrchestratorSchedulerOpts {
-  /** PocketBase-like handle for scratchpad/opportunities/tombstone writes. */
+  /** Neon-like db handle for scratchpad/opportunities/tombstone writes. */
   pb: unknown;
   /** LlmRouter for audit completions. */
   router: DrainOpts['router'];

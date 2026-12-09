@@ -375,7 +375,7 @@ describe('relay service (ING-04, D-04)', () => {
 });
 
 describe('isNotFoundError', () => {
-  it('recognizes PocketBase status/code/message forms', () => {
+  it('recognizes db-client status/code/message error forms', () => {
     expect(isNotFoundError({ status: 404 })).toBe(true);
     expect(isNotFoundError({ statusCode: 404 })).toBe(true);
     expect(isNotFoundError({ code: 404 })).toBe(true);

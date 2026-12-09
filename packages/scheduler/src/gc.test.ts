@@ -71,10 +71,7 @@ const requiredEnv = {
   DISCORD_CHANNEL_RELAY: '',
   DISCORD_CHANNEL_TRAINING: '',
   DISCORD_CHANNEL_OPS_HEALTH: '',
-  STALENESS_THRESHOLD_MS: '90000',
-  SSE_VIEWER_CAP: '2',
   GC_ALERT_HOURS: '25',
-  SSE_CONNECTION_TIMEOUT_MS: '120000',
   LOG_LEVEL: 'info' as const,
 };
 
@@ -181,7 +178,7 @@ describe('runMidnightGc', () => {
 });
 
 // ---------------------------------------------------------------------------
-// runPersistentGc: real PocketBase persistence (deletes/updates/marker)
+// runPersistentGc: real Neon persistence (deletes/updates/marker)
 // ---------------------------------------------------------------------------
 
 type FakeRow = Record<string, unknown>;
@@ -286,7 +283,7 @@ function persistentSeed(): Record<string, FakeRow[]> {
 }
 
 describe('runPersistentGc', () => {
-  it('deletes 24h-old telemetry and compacts opportunity heavy text in PocketBase', async () => {
+  it('deletes 24h-old telemetry and compacts opportunity heavy text in Neon', async () => {
     const { pb, data } = makeFakePb(persistentSeed());
     const sendAlert = vi.fn().mockResolvedValue(true);
 

@@ -5,7 +5,7 @@
 // T-05-04: bounded getList (page size 25, step_position = 'STEP_2' filter).
 // T-05-05: url_hash pre-check before opportunities create; tombstones terminal.
 // T-05-06: pipeline comes from the code-owned scratchpad row, never candidate data.
-// T-05-07: structural PbLike port (no global PocketBase type), explicit rows.
+// T-05-07: structural DbLike port (no global SDK type), explicit rows.
 
 import { hashUrl, normalizeUrl } from '@zod/dedup';
 import { attemptMerge, createMergeStore } from '@zod/dedup/merger';
@@ -48,7 +48,7 @@ import { prefilter as domainPrefilter } from '@zod/discord-router/domain-filter'
 const log = createLogger('info').child({ component: 'orchestrator' });
 
 // ---------------------------------------------------------------------------
-// Structural PocketBase surface (decoupled from the pocketbase package type)
+// Structural db surface (decoupled from any vendor SDK type)
 // ---------------------------------------------------------------------------
 
 interface ScratchpadCollection {
@@ -186,7 +186,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** First non-blank string, else a safe fallback (PocketBase rejects blank fields). */
+/** First non-blank string, else a safe fallback (Neon rejects blank fields). */
 function firstNonEmpty(...values: Array<string | null | undefined>): string {
   for (const value of values) {
     if (typeof value === 'string' && value.trim().length > 0) return value.trim();
@@ -244,7 +244,7 @@ function emitNoVerdict(
   });
 }
 
-/** Human-readable error text including PocketBase validation details. */
+/** Human-readable error text including db validation details. */
 function describeError(err: unknown): string {
   const e = err as { message?: unknown; response?: { data?: unknown } } | null;
   const base = e?.message ? String(e.message) : String(err);

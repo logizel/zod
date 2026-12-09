@@ -6,12 +6,12 @@
 //
 // Parsing policy (plan prohibition): boundary failures stay LOUD. Schemas
 // reject missing/wrong-typed known fields via Schema.parse(); Row variants
-// carry `.catchall(z.unknown())` so PocketBase system fields (expand, etc.)
+// carry `.catchall(z.unknown())` so facade system fields (expand, etc.)
 // are preserved, never silently dropped.
 //
-// Index notes: PocketBase applies indexes via the admin dashboard /
-// migrations (owned by the infra plan). INDEX_NOTES records the intended
-// index per collection so the infra plan and Phase 7 GC build the right ones.
+// Index notes: Neon applies indexes via SQL migration
+// (packages/neon-db/migrations/001_collections.sql). INDEX_NOTES records the
+// intended index per collection so the migration and Phase 7 GC build the right ones.
 
 import * as z from 'zod';
 
@@ -369,7 +369,7 @@ export const HOT_COLLECTIONS = [
 ] as const;
 export type HotCollection = (typeof HOT_COLLECTIONS)[number];
 
-/** Intended PocketBase indexes per collection (applied by the infra plan). */
+/** Intended Neon indexes per collection (see 001_collections.sql). */
 export const INDEX_NOTES: Record<HotCollection, readonly string[]> = {
   // Two-tier precheck reads hot by fingerprint equality first: single-row.
   opportunities: ['fingerprint_hash (unique)', 'url_hash', 'status', 'end_date', 'pipeline + status'],
@@ -389,7 +389,7 @@ export const INDEX_NOTES: Record<HotCollection, readonly string[]> = {
   discord_inbox: ['message_id (unique)', 'status + created', 'dedup_key'],
 };
 
-// D-14 coordination note: the PocketBase collection update (adding the new
+// D-14 coordination note: the Neon collection update (adding the new
 // fields above to the `opportunities` and `task_scratchpad` collections) and
 // the INDEX_NOTES index application must be applied together with the phase's
 // infra step. HOT_COLLECTIONS is intentionally untouched — no new collection

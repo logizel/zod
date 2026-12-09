@@ -36,7 +36,7 @@ function cursorSlotFor(sourceChannelId: string): string {
   return `${RELAY_CURSOR_SLOT_PREFIX}${sourceChannelId}`;
 }
 
-/** PocketBase ClientResponseError keeps the HTTP status on `status`. */
+/** The Neon db client keeps the HTTP status on `status`/`statusCode`/`code`. */
 function isNotFoundError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const err = error as { status?: unknown; statusCode?: unknown; code?: unknown; message?: unknown };
@@ -56,7 +56,7 @@ export interface RelayService {
 export interface RelayDeps {
   env: Env;
   log: ReturnType<typeof createLogger>;
-  /** Injected PocketBase client (tests inject a mock). */
+  /** Injected Neon db client (tests inject a mock). */
   pb?: any;
   /** Injected discord.js Client (tests inject a mock). */
   client?: any;

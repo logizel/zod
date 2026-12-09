@@ -32,7 +32,7 @@ export function isTelemetryExpired(
 }
 
 // ---------------------------------------------------------------------------
-// MEM-05 midnight GC: heavy-text purge (stub — implementation lands below)
+// MEM-05 midnight GC: heavy-text purge (implementation below)
 // ---------------------------------------------------------------------------
 
 export interface TelemetryRow {

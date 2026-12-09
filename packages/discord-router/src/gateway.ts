@@ -14,7 +14,7 @@ export type { Client };
 export interface GatewayDeps {
   env: Env;
   log: ReturnType<typeof createLogger>;
-  /** Shared PocketBase client for bookmark/taste handlers (optional in tests). */
+  /** Shared Neon db client for bookmark/taste handlers (optional in tests). */
   pb?: unknown;
   /** Called when Discord login fails so the process can exit non-zero. */
   onLoginError?: (err: unknown) => void;

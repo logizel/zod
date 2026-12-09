@@ -43,7 +43,7 @@ type LogLike = {
   error?: (...args: any[]) => void;
 };
 
-/** Minimal PocketBase surface used by the production GC runner. */
+/** Minimal db surface used by the production GC runner. */
 export interface GcPb {
   collection(name: string): {
     getFullList(options?: unknown): Promise<Array<Record<string, unknown>>>;
@@ -63,7 +63,7 @@ export interface PersistentGcResult extends GcRunResult {
   opportunityTextPurged: number;
   /** terminal discord_inbox rows deleted after 30 days (posted/skipped). */
   discordInboxDeleted: number;
-  /** True when the last-success marker was updated in PocketBase. */
+  /** True when the last-success marker was updated in Neon. */
   persisted: boolean;
 }
 
@@ -98,7 +98,7 @@ export function resetGcState(): void {
  * @param nowMs - epoch-ms "now" for purge/threshold math (default Date.now)
  * @param opts - env (default parseEnv), log (default createLogger), sendAlert
  *               (default: a no-op that returns false; production wires sendOpsAlert),
- *               lastSuccessMs (production passes the PocketBase-persisted marker;
+ *               lastSuccessMs (production passes the db-persisted marker;
  *               omitted means use in-process module state for pure tests)
  */
 export async function runMidnightGc(
@@ -235,7 +235,7 @@ async function writeGcMarker(pb: GcPb, nowMs: number, rowId: string | null): Pro
 }
 
 /**
- * Production GC cycle: load hot rows from PocketBase, purge heavy text
+ * Production GC cycle: load hot rows from Neon, purge heavy text
  * (24h after end_date, 48h after rejection), delete agent_telemetry rows
  * older than 24h, persist the last-success marker, and raise ops alerts.
  *

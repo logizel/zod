@@ -11,7 +11,9 @@
 import { PollCandidate } from '../ctftime.js';
 import { validateUrl } from '@zod/net-guard';
 
-const DEFAULT_LEVER_SITE = 'zod'; // placeholder — replaced by config in production
+// Empty by default: a placeholder site slug would poll a real API for a
+// nonexistent company. Slugs come from learned boards or an explicit `site`.
+const DEFAULT_LEVER_SITE = '';
 
 const LEVER_HOSTS = ['https://api.lever.co', 'https://api.eu.lever.co'];
 
@@ -41,6 +43,7 @@ export async function list(opts?: {
   site?: string;
 }): Promise<PollCandidate[]> {
   const site = opts?.site ?? DEFAULT_LEVER_SITE;
+  if (!site) return [];
   let lastError: unknown = null;
 
   for (const host of LEVER_HOSTS) {

@@ -12,7 +12,7 @@ import cron, { type ScheduledTask, type TaskFn } from 'node-cron';
 import { recordMachineEvent } from '@zod/neon-db/machine-events';
 import {
   SCHEDULER_TIMEZONE,
-  STUB_JOBS,
+  DOMAIN_POLL_JOBS,
   GATEWAY_JOBS,
   GATEWAY_TIMER_JOBS,
   DELIVERY_JOBS,
@@ -20,10 +20,10 @@ import {
   AUDIT_JOBS,
   GC_JOBS,
   TRIAGE_JOBS,
-  runStubTick,
+  runPollTick,
   runGatewayTick,
   type MetricsSink,
-  type StubJobDef,
+  type PollJobDef,
   type TickLogger,
   type TickOptions,
   type TickRecord,
@@ -32,7 +32,7 @@ import {
 
 export {
   SCHEDULER_TIMEZONE,
-  STUB_JOBS,
+  DOMAIN_POLL_JOBS,
   GATEWAY_JOBS,
   GATEWAY_TIMER_JOBS,
   DELIVERY_JOBS,
@@ -40,7 +40,7 @@ export {
   AUDIT_JOBS,
   GC_JOBS,
   TRIAGE_JOBS,
-  runStubTick,
+  runPollTick,
   runGatewayTick,
 };
 export type { MetricsSink, TickLogger, TickOptions, TickRecord };
@@ -106,7 +106,7 @@ export function assertSchedulerGuards(mod: SchedulerModule = cron): void {
     );
   }
   for (const def of [
-    ...STUB_JOBS,
+    ...DOMAIN_POLL_JOBS,
     ...GATEWAY_JOBS,
     ...JOB_POLL_JOBS,
     ...AUDIT_JOBS,
@@ -154,19 +154,19 @@ export function assertSchedulerGuards(mod: SchedulerModule = cron): void {
 }
 
 /**
- * Register all four stub jobs with timezone + overlap guard + jitter, attach
- * the skip warning on the same child logger, and start every task.
+ * Register the domain poll jobs (local + social) with timezone + overlap guard
+ * + jitter, attach the skip warning on the same child logger, and start every task.
  */
-export function registerStubJobs(
+export function registerDomainPollJobs(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
-  const tasks = STUB_JOBS.map((def) => {
+  const tasks = DOMAIN_POLL_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runStubTick(def, log, {
+      () => runPollTick(def, log, {
         sink: opts.sink,
         candidateSources: opts.candidateSources,
         pb: opts.pb,
@@ -202,11 +202,11 @@ export function registerStubJobs(
 /** Shared registration path for gateway/delivery cron jobs. The scheduler
  * stays agnostic of gateway internals — callers inject a tickHandler. */
 function registerGatewayJobSet(
-  defs: readonly StubJobDef[],
+  defs: readonly PollJobDef[],
   log: TickLogger,
   mod: SchedulerModule,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   },
 ): RegistryHandle {
   assertSchedulerGuards(mod);
@@ -245,7 +245,7 @@ export function registerGatewayJobs(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   return registerGatewayJobSet(GATEWAY_JOBS, log, mod, opts);
@@ -256,7 +256,7 @@ export function registerGatewayTimerJobs(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   return registerGatewayJobSet(GATEWAY_TIMER_JOBS, log, mod, opts);
@@ -267,13 +267,13 @@ export function registerDeliveryJobs(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   return registerGatewayJobSet(DELIVERY_JOBS, log, mod, opts);
 }
 
-/** Register job-pipeline poll jobs (jobs-poll, loot-watchlist) via runStubTick
+/** Register job-pipeline poll jobs (jobs-poll, loot-watchlist) via runPollTick
  * with injected candidate sources. The scheduler stays agnostic of source
  * internals — sources are injected through TickOptions.candidateSources. */
 export function registerPollJobs(
@@ -287,7 +287,7 @@ export function registerPollJobs(
   const tasks = JOB_POLL_JOBS.map((def) => {
     const task = mod.schedule(
       def.expression,
-      () => runStubTick(def, log, {
+      () => runPollTick(def, log, {
         sink: opts.sink,
         candidateSources: opts.candidateSources,
         pb: opts.pb,
@@ -326,7 +326,7 @@ export function registerAuditDrain(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
@@ -369,7 +369,7 @@ export function registerGcJob(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
@@ -412,7 +412,7 @@ export function registerTriageJob(
   log: TickLogger,
   mod: SchedulerModule = cron,
   opts: RegisterOptions & {
-    tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+    tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
   } = {},
 ): RegistryHandle {
   assertSchedulerGuards(mod);
@@ -451,5 +451,5 @@ export function startRegistry(
   mod: SchedulerModule = cron,
   opts: RegisterOptions = {},
 ): RegistryHandle {
-  return registerStubJobs(log, mod, opts);
+  return registerDomainPollJobs(log, mod, opts);
 }

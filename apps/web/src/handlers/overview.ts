@@ -117,7 +117,7 @@ function isToday(iso: string, nowMs: number): boolean {
 
 /**
  * Latest machine event per trace/url. Input rows may be newest-first from
- * PocketBase, so sort oldest-first before reducing.
+ * Neon, so sort oldest-first before reducing.
  */
 function latestEventsByKey(eventRows: Array<Record<string, unknown>>): Map<string, MachineEventDto> {
   const events = eventRows

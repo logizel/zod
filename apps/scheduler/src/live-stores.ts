@@ -1,10 +1,10 @@
 // Production adapters for the two-tier dedup ports.
 //
 // The dedup package intentionally owns only structural ports. This module is
-// the composition layer that binds them to PocketBase, so runStubTick can do
+// the composition layer that binds them to Neon, so runPollTick can do
 // a real precheck before any fetch.
 //
-// Both tiers now live in the same PocketBase instance: the hot fingerprint
+// Both tiers now live in the same Neon database: the hot fingerprint
 // check covers live opportunities, and the tombstone ledger is the durable
 // decided-URL store. There is no separate cold database to degrade to.
 
@@ -39,7 +39,7 @@ function escapeFilter(value: string): string {
 }
 
 /**
- * Hot-store port backed by PocketBase.
+ * Hot-store port backed by Neon.
  *
  * Checks both the live opportunities table and the tombstone ledger by
  * fingerprint. The tombstone check keeps rejected candidates from being
@@ -93,7 +93,7 @@ async function findTombstoneRow(
 }
 
 /**
- * Tombstone-store port backed by PocketBase.
+ * Tombstone-store port backed by Neon.
  *
  * `findTombstone` is the precheck read; `create` is the idempotent write used
  * by the intake merger and listing-screen rejection paths.

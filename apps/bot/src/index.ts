@@ -1,6 +1,6 @@
 import { startBot } from './bot.js';
 
-// Contract-fixed entrypoint: env/PocketBase gate runs inside startBot before
+// Contract-fixed entrypoint: env/db gate runs inside startBot before
 // the gateway opens. The gateway connection + cron delivery timers keep the
 // process alive until SIGINT/SIGTERM.
 export async function main(): Promise<void> {

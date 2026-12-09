@@ -1,7 +1,7 @@
-// Stub-job table + tick runner (D-23).
+// Poll-job table + tick runner (D-23).
 //
 // One module owns every cadence definition; the registry (registry.ts) owns
-// every cron.schedule() call. Real poll logic plugs into runStubTick Phase 2+
+// every cron.schedule() call. Real poll logic plugs into runPollTick Phase 2+
 // without structural change.
 //
 // TickLogger is structural on purpose: the production pino Logger satisfies it,
@@ -58,7 +58,7 @@ export interface TickLogger {
   child(bindings: Record<string, unknown>): TickLogger;
 }
 
-export interface StubJobDef {
+export interface PollJobDef {
   /** Stable job name, also used as the node-cron task name + log binding. */
   name: string;
   /** Cron expression (node-cron v4 syntax). */
@@ -76,22 +76,22 @@ export interface StubJobDef {
  * Cadences (D-23): events 15-30m, local 2-4h, social 45-90m jitter.
  * - seven portal-* jobs, each bound to its own candidate source so one tick
  *   crawls one portal instead of fanning out to all seven
- * - local-stub every 3h + 20m jitter
- * - social-stub hourly + 25m jitter
+ * - local-poll every 3h + 20m jitter
+ * - social-poll hourly + 25m jitter
  *
  * The old events-stub/jobs-stub no-op entries were removed: portal-* and
  * jobs-poll now own those pipelines.
  */
-export const STUB_JOBS: readonly StubJobDef[] = [
+export const DOMAIN_POLL_JOBS: readonly PollJobDef[] = [
   {
-    name: 'local-stub',
+    name: 'local-poll',
     expression: '0 */3 * * *',
     maxRandomDelayMs: 20 * 60_000,
     candidateSource: 'local',
     description: 'local DK/Udupi domain + bio-link poll (ING-02)',
   },
   {
-    name: 'social-stub',
+    name: 'social-poll',
     expression: '0 * * * *',
     maxRandomDelayMs: 25 * 60_000,
     candidateSource: 'social',
@@ -158,7 +158,7 @@ export const STUB_JOBS: readonly StubJobDef[] = [
  * - gateway-daily-cap-reset: daily at UTC midnight + 5m jitter, resets DAILY-CAP buckets.
  * - gateway-warmup: every minute + 10s jitter, idempotent ladder + env key validation at boot.
  */
-export const GATEWAY_TIMER_JOBS: readonly StubJobDef[] = [
+export const GATEWAY_TIMER_JOBS: readonly PollJobDef[] = [
   {
     name: 'gateway-bucket-cooldown',
     expression: '* * * * *',
@@ -181,7 +181,7 @@ export const GATEWAY_TIMER_JOBS: readonly StubJobDef[] = [
 
 /** Discord-delivery jobs. These need the gateway client, so the bot process
  * owns them (the headless scheduler must never create a second gateway). */
-export const DELIVERY_JOBS: readonly StubJobDef[] = [
+export const DELIVERY_JOBS: readonly PollJobDef[] = [
   {
     name: 'gateway-relay-poll',
     expression: '*/5 * * * *',
@@ -197,7 +197,7 @@ export const DELIVERY_JOBS: readonly StubJobDef[] = [
 ];
 
 /** Backwards-compatible aggregate: every gateway/delivery job in one table. */
-export const GATEWAY_JOBS: readonly StubJobDef[] = [
+export const GATEWAY_JOBS: readonly PollJobDef[] = [
   ...GATEWAY_TIMER_JOBS,
   ...DELIVERY_JOBS,
 ];
@@ -208,7 +208,7 @@ export const GATEWAY_JOBS: readonly StubJobDef[] = [
  * - loot-watchlist: every 5h + 15m jitter, candidateSource 'loot' → getLootCandidates() (plan 05-04)
  * - audit-drain: every 5m + 60s jitter, orchestrator drain via tickHandler (registerAuditDrain)
  */
-export const JOB_POLL_JOBS: readonly StubJobDef[] = [
+export const JOB_POLL_JOBS: readonly PollJobDef[] = [
   {
     name: 'jobs-poll',
     expression: '*/40 * * * *',
@@ -225,7 +225,7 @@ export const JOB_POLL_JOBS: readonly StubJobDef[] = [
   },
 ];
 
-export const AUDIT_JOBS: readonly StubJobDef[] = [
+export const AUDIT_JOBS: readonly PollJobDef[] = [
   {
     name: 'audit-drain',
     expression: '*/5 * * * *',
@@ -240,7 +240,7 @@ export const AUDIT_JOBS: readonly StubJobDef[] = [
  * The bot captures source announcements into `discord_inbox`; this job turns
  * pending rows into classified rows with a code-owned target channel.
  */
-export const TRIAGE_JOBS: readonly StubJobDef[] = [
+export const TRIAGE_JOBS: readonly PollJobDef[] = [
   {
     name: 'discord-triage',
     expression: '*/5 * * * *',
@@ -256,7 +256,7 @@ export const TRIAGE_JOBS: readonly StubJobDef[] = [
  * The 25h-missing alert and Discord #🛠-ops-health wiring are deferred to
  * Wave 3 (D-14).
  */
-export const GC_JOBS: readonly StubJobDef[] = [
+export const GC_JOBS: readonly PollJobDef[] = [
   {
     name: 'gc-midnight-purge',
     expression: '0 0 * * *',
@@ -284,15 +284,6 @@ export const PORTAL_SOURCES: Readonly<
 /** Flat list retained for aggregate prechecks/tests. */
 export const PORTAL_LIST_FNS: readonly (() => Promise<PollCandidate[]>)[] =
   Object.values(PORTAL_SOURCES);
-
-/** Static candidate list for Phase 2 (portal adapters land Phase 4+).
- * Kept for backward compatibility; real polling uses PORTAL_LIST_FNS.
- */
-export const POLL_CANDIDATES: readonly PollCandidate[] = [
-  { url: 'https://unstop.com/competitions/sample-hackathon', title: 'Sample Hackathon 2026', snippet: 'cash prize Rs 1,00,000' },
-  { url: 'https://devfolio.co/hackathons/sample', title: 'Devfolio Hackathon', snippet: 'register now prizes' },
-  { url: 'https://lu.ma/sample-event', title: 'Luma Community Event', snippet: 'free workshop online' },
-];
 
 /** Fetch candidates from all 7 portal adapters, merged and deduplicated by URL. */
 export async function getPortalCandidates(): Promise<PollCandidate[]> {
@@ -330,9 +321,9 @@ export interface TickOptions {
   sink?: MetricsSink;
   /** Injected hot store (PB fingerprint gate). */
   hot?: any;
-  /** Injected tombstone store (PocketBase tombstone gate). */
+  /** Injected tombstone store (Neon tombstone gate). */
   tombstones?: any;
-  /** Injected PocketBase handle for scratchpad/tombstone writes. */
+  /** Injected Neon db handle for scratchpad/tombstone writes. */
   pb?: any;
   /** Injected fetch facade override (tests). */
   fetch?: (url: string, opts?: unknown) => Promise<{ markdown: string; capped: boolean; source: 'direct' | 'jina' | 'browser' }>;
@@ -348,12 +339,13 @@ export interface TickOptions {
 }
 
 /**
- * One stub tick: logs start on the per-job child logger, performs no polling,
- * records durationMs on done. Duration flows to the same child logger Phase 7
- * telemetry consumes unchanged.
+ * One poll tick: resolves the job's candidate source, runs the dedup gate and
+ * the rest of the pipeline, and records start/done durations on the per-job
+ * child logger. Duration flows to the same child logger Phase 7 telemetry
+ * consumes unchanged.
  */
-export async function runStubTick(
-  def: StubJobDef,
+export async function runPollTick(
+  def: PollJobDef,
   log: TickLogger,
   opts: TickOptions = {},
 ): Promise<TickOutcome> {
@@ -370,7 +362,7 @@ export async function runStubTick(
     ...(opts.context ?? {}),
     ...(opts.clients ?? {}),
   };
-  const pb = bag.pb ?? bag.pocketbase ?? bag.hotClient?.pb ?? bag.db;
+  const pb = bag.pb ?? bag.hotClient?.pb ?? bag.db;
   const hot = bag.hot ?? bag.hotStore ?? bag.hotDb;
   const tombstones = bag.tombstones ?? bag.tombstoneStore;
   const fetchFn =
@@ -425,7 +417,7 @@ export async function runStubTick(
   //  (2) opts.candidates / bag.candidates override (tests)
   //  (3) def.candidateSource declared but source missing → warn + skip (never static list)
   //  (4) pb/hot/tombstones all injected (live mode) but no source → warn + skip (never static fallback in live mode)
-  //  (5) legacy stub mode (no deps, no source) → static POLL_CANDIDATES fallback
+  //  (5) no deps and no source (unit-test shape) → no candidates, nothing to do
   const bagSources = (bag.candidateSources ?? (opts as any).candidateSources) as
     | Record<string, CandidateSource>
     | undefined;
@@ -447,7 +439,7 @@ export async function runStubTick(
     jobLog.warn({ job: def.name }, 'no candidate source; skipping');
     candidates = [];
   } else {
-    candidates = POLL_CANDIDATES;
+    candidates = [];
   }
 
   const runPrecheckSafe = async (cand: PollCandidate): Promise<string> => {
@@ -833,18 +825,16 @@ export async function runStubTick(
   return outcome;
 }
 
-export const runPollTick = runStubTick;
-
 /** Options for runGatewayTick: extends TickOptions with an injected tick handler. */
 export interface GatewayTickOptions extends TickOptions {
   /** Injected by the gateway layer (registry-integration.ts); scheduler never imports llm. */
-  tickHandler?: (def: StubJobDef, log: TickLogger) => Promise<void> | void;
+  tickHandler?: (def: PollJobDef, log: TickLogger) => Promise<void> | void;
 }
 
 /** One gateway bucket-timer tick: logs start/done, delegates real work to tickHandler.
  * The scheduler stays agnostic of gateway internals — all bucket logic lives in llm. */
 export async function runGatewayTick(
-  def: StubJobDef,
+  def: PollJobDef,
   log: TickLogger,
   opts: GatewayTickOptions = {},
 ): Promise<void> {

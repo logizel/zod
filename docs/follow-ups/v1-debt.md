@@ -27,7 +27,7 @@ These items were knowingly deferred at v1 close. None block the release; each ha
 
 | ID | Item | Evidence | Impact | Next action |
 |----|------|----------|--------|-------------|
-| D-11 | Hand-rolled PocketBase filter escaping | `packages/orchestrator/src/orchestrator.ts:429` | Current `urlHash` is hex and safe; fragile pattern | Use a validated parameter builder or assert hex input |
+| D-11 | Hand-rolled neon-db filter escaping | `packages/orchestrator/src/orchestrator.ts:429` | Current `urlHash` is hex and safe; fragile pattern | Use a validated parameter builder or assert hex input |
 | D-12 | DM casing fragility in Discord handlers | `06-REVIEW-DISPOSITION.md` WR-01 | Masked by `guild === null` fallback | Normalize command casing explicitly |
 | D-13 | Duplicate listener registration guard absent | `06-REVIEW-DISPOSITION.md` WR-02 | Pre-existing pattern; reload could double-handle | Add an idempotent registration guard |
 | D-14 | Symlink TOCTOU in social cookie read | `06-REVIEW-DISPOSITION.md` WR-03 | Mitigated by `realpathSync` + confinement; residual race | Re-check fd after open if hardening further |
@@ -39,5 +39,5 @@ These items were knowingly deferred at v1 close. None block the release; each ha
 
 1. D-01, D-02 (correctness)
 2. D-03 through D-07 (user-visible behavior)
-3. D-08 through D-11 (security/ops hardening)
+3. D-11 (security/ops hardening)
 4. D-12 through D-17 (hygiene and documentation)

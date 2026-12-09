@@ -6,7 +6,7 @@
 // so this process runs 24/7.
 //
 // Live deps injected into the registry:
-//   pb / hot / tombstones → PocketBase dedup ports (live-stores.ts)
+//   pb / hot / tombstones → Neon dedup ports (live-stores.ts)
 //   router          → LlmRouter with telemetry sink (writeBucketState)
 //   candidateSources → per-portal sources, jobs → getJobCandidates, etc.
 //
@@ -45,9 +45,9 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
   const env = parseEnv();
 
   // --- Live deps (resolve once at boot) ---
-  // Hot: PocketBase (scratchpad, opportunities, tombstone_ledger)
+  // Hot: Neon (scratchpad, opportunities, tombstone_ledger)
   const pb = await createPbClient(env);
-  // Tombstone ledger: PocketBase (durable, never GC'd).
+  // Tombstone ledger: Neon (durable, never GC'd).
   const tombstones = createTombstoneStore(pb);
   const hot = createHotStore(pb);
 
@@ -85,7 +85,7 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
       try {
         recordMachineEvent(pb, {
           trace_id: `social:${event.source}`,
-          agent: 'scheduler:social-stub',
+          agent: 'scheduler:social-poll',
           pipeline: 'social',
           event_type: event.tool === 'social.cookies' ? 'system' : 'fetch',
           tool: event.tool,
@@ -123,7 +123,7 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
   };
 
   // --- Register jobs through the single registry ---
-  // startRegistry registers stub + portal jobs; registerPollJobs adds
+  // startRegistry registers domain + portal jobs; registerPollJobs adds
   // jobs/loot polls; OrchestratorScheduler owns the audit-drain registration.
   // Direct → Jina → Playwright. The browser fetcher is injected here so
   // @zod/sanitize never imports @zod/browser (and tests stay browser-free).
@@ -138,7 +138,7 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
     fetch: sanitizeFetch,
   } as const;
 
-  const stubHandle = startRegistry(log, undefined, registerOpts);
+  const domainHandle = startRegistry(log, undefined, registerOpts);
   const pollHandle = registerPollJobs(log, undefined, registerOpts);
 
   // Orchestrator provides the drain tickHandler; scheduler stays agnostic.
@@ -211,7 +211,7 @@ export async function startSchedulerRegistry(log: TickLogger): Promise<RegistryH
 
   log.info({ component: 'scheduler/registry-start' }, 'scheduler registry started with live deps');
 
-  const handles = [stubHandle, pollHandle, gcHandle, triageHandle];
+  const handles = [domainHandle, pollHandle, gcHandle, triageHandle];
   return {
     tasks: handles.flatMap((handle) => handle.tasks),
     stop: () => {

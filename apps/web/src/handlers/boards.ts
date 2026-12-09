@@ -253,10 +253,10 @@ export function handleBoards(
 }
 
 // ---------------------------------------------------------------------------
-// Audit & rejection log "load older" — PocketBase tombstone_ledger lookup (D-11)
+// Audit & rejection log "load older" — Neon tombstone_ledger lookup (D-11)
 // ---------------------------------------------------------------------------
 
-/** Minimal PocketBase surface for the read-only tombstone point lookup. */
+/** Minimal Neon db surface for the read-only tombstone point lookup. */
 export interface TombstoneLookupPb {
   collection(name: string): {
     getFirstListItem(filter: string, options?: unknown): Promise<Record<string, unknown>>;

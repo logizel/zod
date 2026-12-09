@@ -36,9 +36,9 @@ export interface PbLike {
 }
 
 /**
- * Load all taste_rules rows from PocketBase, newest first.
+ * Load all taste_rules rows from Neon, newest first.
  *
- * Taste rules are operator preferences, not durable pipeline state: a PocketBase
+ * Taste rules are operator preferences, not durable pipeline state: a Neon
  * read failure degrades to "no rules" rather than blocking an audit.
  */
 export async function loadTasteRules(pb: PbLike): Promise<TasteRule[]> {

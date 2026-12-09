@@ -9,7 +9,9 @@
 import { PollCandidate } from '../ctftime.js';
 import { validateUrl } from '@zod/net-guard';
 
-const DEFAULT_ASHBY_BOARD = 'zod'; // placeholder — replaced by config in production
+// Empty by default: a placeholder board would poll a real API for a
+// nonexistent company. Boards come from learned boards or an explicit `board`.
+const DEFAULT_ASHBY_BOARD = '';
 
 export interface AshbyJob {
   id: string;
@@ -37,6 +39,7 @@ export async function list(opts?: {
   board?: string;
 }): Promise<PollCandidate[]> {
   const board = opts?.board ?? DEFAULT_ASHBY_BOARD;
+  if (!board) return [];
   const url = new URL(
     `https://api.ashbyhq.com/posting-api/job-board/${board}?includeCompensation=true`,
   );

@@ -2,7 +2,7 @@
  * Local DK/Udupi CandidateSource (ING-02, D-01, D-02, D-03).
  *
  * Crawls DK/Udupi college/community watchlist domains and bio-link pages,
- * emitting PollCandidate[] that feed into the existing runStubTick pipeline
+ * emitting PollCandidate[] that feed into the existing runPollTick pipeline
  * via candidateSources injection (pipeline: 'local').
  *
  * Domain inventory is hybrid: code defaults + LOCAL_WATCHLIST_DOMAINS env
@@ -126,7 +126,7 @@ export function parseEvents(html: string, domain: string): PollCandidate[] {
   return candidates;
 }
 
-/** Local CandidateSource — plugs into runStubTick via candidateSources injection. */
+/** Local CandidateSource — plugs into runPollTick via candidateSources injection. */
 export const localSource: CandidateSource = {
   pipeline: 'local',
   async list(): Promise<PollCandidate[]> {

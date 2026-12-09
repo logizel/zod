@@ -25,13 +25,13 @@ export interface BotRuntime {
 export interface StartBotOpts {
   env?: Env;
   log?: Logger;
-  /** Injected PocketBase handle (tests). */
+  /** Injected Neon db handle (tests). */
   pb?: unknown;
 }
 
 /**
  * Boot the gateway, the audited-row router loop, and the two delivery jobs.
- * Fails loudly on env/PocketBase errors before opening the gateway.
+ * Fails loudly on env/db errors before opening the gateway.
  */
 export async function startBot(opts: StartBotOpts = {}): Promise<BotRuntime> {
   const env = opts.env ?? parseEnv();
