@@ -13,6 +13,10 @@ Ported files:
 - `src/components/beautiful-ui/glide-menu.tsx` — gliding hover indicator
   reimplemented for Zod, inspired by Beautiful UI's `GlideMenu`
   (not copied source)
+- `src/components/beautiful-ui/search-palette.tsx` — ⌘K `SearchPalette`
+  adapted from upstream `SearchList` (grouped rows, empty state)
+- `src/components/beautiful-ui/insight-cards.tsx` — paged `InsightCards`
+  carousel (the upstream chart library replaced by internal sparkbars)
 
 MIT License
 
