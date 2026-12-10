@@ -7,6 +7,8 @@
 //   collection(name).getFirstListItem(filter?, options?)
 // plus the same filter language the PB SDK accepts (field = 'x', !=, >, <, ~, !~; joined by &&) and sort specifiers ('field' / '-field').
 
+import { randomUUID } from 'node:crypto';
+
 export type Queryable = (text: string, values?: unknown[]) => Promise<{ rows: any[] }>;
 
 export interface ListOptions {
@@ -48,7 +50,13 @@ const TABLE_NAMES: Record<string, string> = {
 };
 
 function unquote(value: string): string {
-  const match = /^(['"])(.*)\1$/.exec(value.trim());
+  const trimmed = value.trim();
+  // Unquoted boolean/numeric literals (e.g. `bookmark = true`,
+  // `deadlines.tba = true`) pass through; callers compare textually.
+  if (trimmed === 'true' || trimmed === 'false' || /^-?\d+(\.\d+)?$/.test(trimmed)) {
+    return trimmed;
+  }
+  const match = /^(['"])(.*)\1$/.exec(trimmed);
   if (!match) throw new Error(`invalid literal: ${value}`);
   let inner = match[2];
   if (match[1] === '"') {
@@ -76,20 +84,29 @@ function parseFilter(filter: string): string[] {
   return filter.split('&&').map((part) => part.trim()).filter((part) => part.length > 0);
 }
 
+function fieldSql(field: string): string {
+  const dot = field.indexOf('.');
+  if (dot === -1) return field;
+  const root = field.slice(0, dot);
+  const key = field.slice(dot + 1);
+  return `(${root} ->> ${sqlLiteral(key)})`;
+}
+
 function buildCondition(field: string, op: string, value: string): string {
+  const col = fieldSql(field);
   switch (op) {
     case '=':
-      return `${field} = ${sqlLiteral(unquote(value))}`;
+      return `${col} = ${sqlLiteral(unquote(value))}`;
     case '!=':
-      return `${field} != ${sqlLiteral(unquote(value))}`;
+      return `${col} != ${sqlLiteral(unquote(value))}`;
     case '>':
-      return `${field} > ${sqlLiteral(unquote(value))}`;
+      return `${col} > ${sqlLiteral(unquote(value))}`;
     case '<':
-      return `${field} < ${sqlLiteral(unquote(value))}`;
+      return `${col} < ${sqlLiteral(unquote(value))}`;
     case '~':
-      return `${field} ~ ${sqlLiteral(unquote(value))}`;
+      return `${col} ~ ${sqlLiteral(unquote(value))}`;
     case '!~':
-      return `${field} !~ ${sqlLiteral(unquote(value))}`;
+      return `${col} !~ ${sqlLiteral(unquote(value))}`;
     default:
       throw new Error(`unsupported operator: ${op}`);
   }
@@ -161,10 +178,17 @@ export function createNeonDbClient(options: { query: Queryable }): {
         return rows[0];
       },
       async create(data: Record<string, unknown>): Promise<any> {
-        const cols = Object.keys(data);
+        // PocketBase auto-assigns ids; Neon tables have `id text PRIMARY KEY`
+        // with no default, so generate one when the caller omits it.
+        const { id: givenId, ...rest } = data;
+        const record: Record<string, unknown> =
+          givenId === undefined || givenId === null || givenId === ''
+            ? { id: randomUUID(), ...rest }
+            : data;
+        const cols = Object.keys(record);
         if (cols.length === 0) throw new Error('create requires data');
         const colList = cols.join(', ');
-        const valList = cols.map((c) => encodeValue(data[c])).join(', ');
+        const valList = cols.map((c) => encodeValue(record[c])).join(', ');
         const sql = `INSERT INTO ${table} (${colList}) VALUES (${valList}) RETURNING *`;
         const { rows } = await run(sql);
         return rows[0];

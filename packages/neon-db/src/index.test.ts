@@ -76,6 +76,40 @@ describe('createNeonDbClient', () => {
     expect(calls[0]?.sql).toBe("SELECT * FROM agent_telemetry WHERE slot = 'gc-last-success' ORDER BY updated DESC LIMIT 1");
   });
 
+  it('create generates a UUID id when the caller omits one', async () => {
+    const calls: QueryCall[] = [];
+    const client = createNeonDbClient({ query: makeQuery(calls, [{ id: 'generated' }]) });
+    await client.collection('tombstone_ledger').create({ url_hash: 'abc' });
+    expect(calls[0]?.sql).toMatch(
+      /^INSERT INTO tombstone_ledger \(id, url_hash\) VALUES \('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'abc'\) RETURNING \*$/,
+    );
+  });
+
+  it('create preserves an explicitly provided id', async () => {
+    const calls: QueryCall[] = [];
+    const client = createNeonDbClient({ query: makeQuery(calls, [{ id: 'my-id' }]) });
+    await client.collection('tombstone_ledger').create({ id: 'my-id', url_hash: 'abc' });
+    expect(calls[0]?.sql).toBe(
+      "INSERT INTO tombstone_ledger (id, url_hash) VALUES ('my-id', 'abc') RETURNING *",
+    );
+  });
+
+  it('getList accepts unquoted boolean literals and JSON-path fields', async () => {
+    const calls: QueryCall[] = [];
+    const client = createNeonDbClient({ query: makeQuery(calls, []) });
+    await client.collection('task_scratchpad').getList(1, 10, {
+      filter: "deadlines.tba = true && updated < '2026-01-01T00:00:00.000Z'",
+    });
+    expect(calls[0]?.sql).toContain(
+      "(deadlines ->> 'tba') = 'true' AND updated < '2026-01-01T00:00:00.000Z'",
+    );
+
+    const calls2: QueryCall[] = [];
+    const client2 = createNeonDbClient({ query: makeQuery(calls2, []) });
+    await client2.collection('opportunities').getList(1, 10, { filter: 'bookmark = true' });
+    expect(calls2[0]?.sql).toContain("bookmark = 'true'");
+  });
+
   it('rejects unknown collections', () => {
     const client = createNeonDbClient({ query: makeQuery([]) });
     expect(() => client.collection('nope')).toThrow(/unknown collection/);
