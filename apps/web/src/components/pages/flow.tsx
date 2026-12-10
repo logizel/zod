@@ -11,10 +11,14 @@
 // `Updated {fmtTime} IST · {total} cards`. Errors are rethrown after
 // recording them so `usePolling` reports failure to the live pill; a
 // failed refresh with data already loaded keeps the last snapshot.
+// Above the kanban, a Beautiful UI flowchart strip (static port of
+// upstream `Flowchart`) summarises the same stage counts; it renders
+// only once data has loaded, so loading/error states are unchanged.
 
 import { useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 
+import { FlowchartStrip } from '@/components/beautiful-ui/flowchart-strip';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/shell/StateViews';
 import { PipelineBadge } from '@/components/shell/EventRow';
@@ -176,7 +180,18 @@ export function FlowPage() {
       ) : !data ? (
         <LoadingState />
       ) : (
-        <div className="overflow-x-auto pb-2">
+        <>
+          <FlowchartStrip
+            stages={STAGES.map((stage) => ({
+              key: stage,
+              label: STAGE_META[stage].label,
+              hint: STAGE_META[stage].hint,
+              count:
+                data.counts?.[stage] ||
+                (Array.isArray(data.stages?.[stage]) ? data.stages[stage].length : 0),
+            }))}
+          />
+          <div className="overflow-x-auto pb-2">
           <div className="grid min-w-[1080px] grid-cols-5 gap-3">
             {STAGES.map((stage, stageIndex) => {
               const cards = Array.isArray(data.stages?.[stage]) ? data.stages[stage] : [];
@@ -211,7 +226,8 @@ export function FlowPage() {
               );
             })}
           </div>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

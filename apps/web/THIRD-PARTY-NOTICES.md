@@ -28,6 +28,10 @@ Ported files:
 - `src/components/beautiful-ui/code-block.tsx` — line-numbered
   `CodeBlock` listing (upstream Diff view, header/copy, and syntax
   highlighting dropped; lines render as plain text)
+- `src/components/beautiful-ui/flowchart-strip.tsx` — static
+  horizontal `FlowchartStrip` node chain on a dotted canvas
+  (upstream dragging, selection, condition dropdowns, and measured
+  bezier connectors dropped; nodes render statically)
 
 MIT License
 
