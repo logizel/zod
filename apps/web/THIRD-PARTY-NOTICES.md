@@ -10,6 +10,9 @@ Ported files:
 - `src/components/beautiful-ui/loading-state.tsx` — pixel-grid `LoadingState`
   (Drive/Dots/Orbit variants; the upstream Surfer variant, which depends on an
   externally hosted video asset, is omitted)
+- `src/components/beautiful-ui/glide-menu.tsx` — gliding hover indicator
+  reimplemented for Zod, inspired by Beautiful UI's `GlideMenu`
+  (not copied source)
 
 MIT License
 
