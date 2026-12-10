@@ -43,15 +43,15 @@ export type LiveStatusSnapshot = {
 /**
  * Pure live-state derivation (exact rules):
  * `paused` if paused; else `connecting` if neither success nor failure
- * has settled; else `stale` if no success for >90s (including
- * never-succeeded, where the baseline is 0); else `reconnecting` if
+ * has settled; else `stale` if >90s since the last success (baseline
+ * `lastFailureAt` when never succeeded); else `reconnecting` if
  * the most recent settle was a failure after a success; else healthy
  * (`connected` for stream mode, `polling` for poll mode).
  */
 export function deriveLiveState(snap: LiveStatusSnapshot, nowMs: number): LiveState {
   if (snap.paused) return 'paused';
   if (snap.lastSuccessAt === null && snap.lastFailureAt === null) return 'connecting';
-  if (nowMs - (snap.lastSuccessAt ?? 0) > 90_000) return 'stale';
+  if (nowMs - (snap.lastSuccessAt ?? snap.lastFailureAt ?? 0) > 90_000) return 'stale';
   if (snap.lastFailureAt !== null && snap.lastFailureAt > (snap.lastSuccessAt ?? 0)) {
     return 'reconnecting';
   }

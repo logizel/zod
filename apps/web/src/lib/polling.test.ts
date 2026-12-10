@@ -81,6 +81,15 @@ describe('deriveLiveState', () => {
     ).toBe('stale');
   });
 
+  it('failure-only 5s ago (never succeeded) -> reconnecting', () => {
+    expect(
+      deriveLiveState(
+        { lastSuccessAt: null, lastFailureAt: NOW - 5 * SEC, paused: false, mode: 'poll' },
+        NOW,
+      ),
+    ).toBe('reconnecting');
+  });
+
   it('success 89s ago -> healthy', () => {
     const snap = {
       lastSuccessAt: NOW - 89 * SEC,
