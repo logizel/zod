@@ -3,35 +3,36 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {
     ".": {
       "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "default": "./dist/index.js"
     },
     "./schema": {
       "types": "./src/schema.ts",
-      "default": "./src/schema.ts"
+      "default": "./dist/schema.js"
     },
     "./machine-events": {
       "types": "./src/machine-events.ts",
-      "default": "./src/machine-events.ts"
+      "default": "./dist/machine-events.js"
     },
     "./scratchpad": {
       "types": "./src/scratchpad.ts",
-      "default": "./src/scratchpad.ts"
+      "default": "./dist/scratchpad.js"
     },
     "./tombstone": {
       "types": "./src/tombstone.ts",
-      "default": "./src/tombstone.ts"
+      "default": "./dist/tombstone.js"
     },
     "./telemetry": {
       "types": "./src/telemetry.ts",
-      "default": "./src/telemetry.ts"
+      "default": "./dist/telemetry.js"
     }
   },
   "scripts": {
+    "build": "tsc -b",
     "test": "vitest run"
   },
   "devDependencies": {
