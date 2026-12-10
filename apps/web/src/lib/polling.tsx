@@ -2,8 +2,8 @@
 
 // Polling hook + shell live-status context.
 //
-// `usePolling` is a React port of the vanilla `poll()` in
-// `apps/web/public/assets/shell.js` (lines 498-521): run immediately,
+// `usePolling` is a React port of the vanilla `poll()` (former shell,
+// lines 498-521): run immediately,
 // tick on an interval, skip ticks while the document is hidden or a
 // fetch is already in flight, refetch on `visibilitychange` return,
 // and clean up (interval + listener) on unmount. Around each fetch it

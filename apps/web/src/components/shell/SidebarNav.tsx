@@ -29,7 +29,7 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-// Ported from `NAV` in `apps/web/public/assets/shell.js` — groups, labels
+// Ported from `NAV` in the former vanilla shell — groups, labels
 // and hrefs verbatim; icons are the closest lucide equivalents (16px).
 // This is the single home for the nav data: `PillTabs` flattens the same
 // groups, and the pathname helpers below feed `PageHeader`/`StatusBar`.

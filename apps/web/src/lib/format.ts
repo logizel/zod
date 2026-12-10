@@ -1,5 +1,5 @@
-// Dashboard formatting helpers — typed port of the vanilla formatters in
-// apps/web/public/assets/shell.js (PAGE_META/STAGES + formatting section),
+// Dashboard formatting helpers — typed port of the vanilla formatters
+// (PAGE_META/STAGES + formatting section of the former vanilla shell),
 // minus `esc` (React escapes by default).
 
 import type { OverviewStage } from '../handlers/overview';

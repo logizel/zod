@@ -1,6 +1,6 @@
 'use client';
 
-// Overview page (`/`) — React port of `apps/web/public/index.html`.
+// Overview page (`/`) — React port of the former vanilla index page.
 // Polls `ZodApi.overview()` + `ZodApi.events({limit: 8})` every 15s
 // (vanilla `UI.poll(refresh, 15_000)`). Parity notes: the Live slots
 // panel is a dead render path in vanilla (`slots` is never populated),

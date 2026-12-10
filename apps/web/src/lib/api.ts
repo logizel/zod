@@ -1,5 +1,5 @@
 // Typed read-only API client — behaviour-identical port of the vanilla
-// `public/assets/api.js` (GET only). Response types are imported type-only
+// API client (GET only). Response types are imported type-only
 // from the frozen handlers so no server code reaches the client bundle.
 
 import type { BoardsResponse, Tombstone } from '@/handlers/boards';
