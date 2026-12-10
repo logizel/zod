@@ -5,10 +5,14 @@ import { LoadingState as BeautifulLoadingState } from '@/components/beautiful-ui
 const PANEL_CLASS =
   'flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-4 py-8 text-center';
 
-/** Port of `shell.js` `loadingState` on the neutral panel; the spinner is now the Beautiful UI pixel loader. */
+/**
+ * Port of `shell.js` `loadingState` on the neutral panel; the spinner is now the Beautiful UI
+ * pixel loader. The panel carries no live-region role of its own — the loader's root `role="status"`
+ * is the single announcement, and its ticking elapsed readout is `aria-hidden` inside it.
+ */
 export function LoadingState({ label }: { label?: string }) {
   return (
-    <div role="status" className={PANEL_CLASS}>
+    <div className={PANEL_CLASS}>
       <BeautifulLoadingState label={label ?? 'Loading…'} />
     </div>
   );

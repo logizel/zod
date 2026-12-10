@@ -100,7 +100,9 @@ export function LoadingState({
       >
         {resolvedLabel}
       </span>
-      <span className="font-mono text-[12px] text-muted-foreground tabular-nums">{elapsed}</span>
+      <span aria-hidden="true" className="font-mono text-[12px] text-muted-foreground tabular-nums">
+        {elapsed}
+      </span>
     </div>
   );
 }
