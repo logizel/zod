@@ -112,6 +112,9 @@ export function EventRow({
   const time = absolute ? fmtTime(event.created) : timeAgo(event.created);
 
   function handleKeyDown(keyboardEvent: KeyboardEvent<HTMLElement>) {
+    // Ignore keydowns from nested interactive elements (e.g. the source
+    // link) so their own Enter/Space activation is not hijacked.
+    if (keyboardEvent.target !== keyboardEvent.currentTarget) return;
     if (!interactive || !onOpen) return;
     if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
       keyboardEvent.preventDefault();
