@@ -1,26 +1,27 @@
 'use client';
 
 // Overview page (`/`) — React port of the former vanilla index page.
-// Polls `ZodApi.overview()` + `ZodApi.events({limit: 8})` every 15s
-// (vanilla `UI.poll(refresh, 15_000)`). Parity notes: the Live slots
-// panel is a dead render path in vanilla (`slots` is never populated),
-// so it always renders the empty state with a `0` count pill — no
-// telemetry fetch. The fetch dedupes events by id newest-first capped
-// at 8 (vanilla `mergeEvents`). Errors are rethrown after recording
-// them so `usePolling` reports failure into the live-status context;
-// the error state replaces only the stats area while no overview data
-// has loaded yet (vanilla `renderStats` guard).
+// Polls `ZodApi.overview()` + `ZodApi.events({limit: 100})` every 15s
+// (vanilla `UI.poll(refresh, 15_000)`). The fetch dedupes events by id
+// newest-first capped at 100 (vanilla `mergeEvents`, widened for insight
+// derivation); the Recent panel renders only the newest 8 of the merged
+// list, so its output is unchanged. Insights are derived from the merged
+// latest-100 list on each successful poll. Errors are rethrown after
+// recording them so `usePolling` reports failure into the live-status
+// context; the error state replaces only the stats area while no
+// overview data has loaded yet (vanilla `renderStats` guard).
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Activity, Inbox, Send, Shuffle, Terminal, Zap } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
+import { InsightCards } from '@/components/beautiful-ui/insight-cards';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shell/StateViews';
 import { StatStrip } from '@/components/shell/StatStrip';
 import { EventRow } from '@/components/shell/EventRow';
 import { ZodApi } from '@/lib/api';
 import { fmtNumber, STAGE_META } from '@/lib/format';
+import { deriveInsights } from '@/lib/insights';
 import { usePolling } from '@/lib/polling';
 import type { MachineEventDto } from '@/handlers/machine';
 import type { OverviewResponse, OverviewStage } from '@/handlers/overview';
@@ -29,14 +30,9 @@ import type { OverviewResponse, OverviewStage } from '@/handlers/overview';
 // (imported type-only here; the const itself stays server-side).
 const STAGES: OverviewStage[] = ['queued', 'fetching', 'auditing', 'routing', 'delivered'];
 
-// Parity dead path: vanilla `slots` is never populated, so this stays
-// `[]` forever — the Active agents stat `max(...)` below therefore
-// always resolves to `stats.activeAgents`, and the slots panel always
-// renders its empty state with a `0` pill.
-const SLOTS: ReadonlyArray<never> = [];
-
 /** Port of vanilla `mergeEvents`: dedupe by id (fallback created+tool),
- * newest-first by `created`, capped at 8. */
+ * newest-first by `created`, capped at 100 for insight derivation
+ * (Recent renders the first 8). */
 function mergeEvents(
   existing: MachineEventDto[],
   incoming: MachineEventDto[],
@@ -46,7 +42,7 @@ function mergeEvents(
   for (const event of incoming) byId.set(event.id || event.created + event.tool, event);
   return [...byId.values()]
     .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
-    .slice(0, 8);
+    .slice(0, 100);
 }
 
 function Panel({
@@ -89,7 +85,7 @@ export function OverviewPage() {
       setOverview(data);
       setLoading(false);
       setLoadError('');
-      const recent = await ZodApi.events({ limit: 8 });
+      const recent = await ZodApi.events({ limit: 100 });
       setEvents((prev) => mergeEvents(prev, recent.events ?? []));
     } catch (error) {
       setLoading(false);
@@ -103,7 +99,11 @@ export function OverviewPage() {
 
   const counts = overview?.counts;
   const stats = overview?.stats;
-  const activeAgents = Math.max(Number(stats?.activeAgents || 0), SLOTS.length);
+  const activeAgents = Number(stats?.activeAgents || 0);
+
+  // Derived from the merged latest-100 events on each poll-driven render
+  // (`setEvents` in `refresh` re-runs this memo); 24 IST hourly buckets.
+  const insights = useMemo(() => deriveInsights(events, Date.now()), [events]);
   const inFlight =
     Number(counts?.fetching || 0) + Number(counts?.auditing || 0) + Number(counts?.routing || 0);
 
@@ -191,20 +191,12 @@ export function OverviewPage() {
           )}
         </Panel>
 
-        <Panel
-          title="Live slots"
-          sub="Models currently on duty."
-          action={
-            <Badge variant="outline" className="shrink-0 rounded-full tabular-nums">
-              {SLOTS.length}
-            </Badge>
-          }
-        >
-          <EmptyState
-            title="No active slots"
-            detail="Telemetry will fill this in as workers start."
-            icon={Activity}
-          />
+        <Panel title="Insights" sub="Hourly machine activity over the last 24 hours.">
+          {!overview ? (
+            <LoadingState label="Loading insights…" />
+          ) : (
+            <InsightCards insights={insights} />
+          )}
         </Panel>
       </div>
 
@@ -219,7 +211,7 @@ export function OverviewPage() {
       >
         {events.length ? (
           <div className="flex flex-col gap-2">
-            {events.map((event) => (
+            {events.slice(0, 8).map((event) => (
               <EventRow key={event.id || event.created + event.tool} event={event} compact />
             ))}
           </div>
