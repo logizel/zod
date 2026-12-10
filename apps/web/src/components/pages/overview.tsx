@@ -165,7 +165,7 @@ export function OverviewPage() {
             </Link>
           }
         >
-          {!overview && loading ? (
+          {!overview ? (
             <LoadingState label="Loading stages…" />
           ) : (
             <div className="grid grid-cols-2 gap-2 min-[681px]:grid-cols-3 lg:grid-cols-5">
