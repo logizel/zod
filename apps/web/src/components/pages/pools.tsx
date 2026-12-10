@@ -3,7 +3,7 @@
 // Pool Health page (`/pools`) — React port of `apps/web/public/pools.html`:
 // poll `ZodApi.pools()` every 10s, stat strip from vanilla `renderStats`,
 // and a grid of provider × model bucket cards from `renderPools`. A 1s
-// local tick (`now`) drives the cooldown countdown (remaining `m:ss`,
+// local tick (`now`) drives the cooldown countdown (`cooldown {ceil}s`,
 // `ready` once it passes) — parity with vanilla `updateCountdowns`, which
 // only rewrote the cooldown label text. Errors are rethrown after
 // recording them so `usePolling` reports failure to the live pill; the
@@ -51,8 +51,9 @@ function Panel({
 
 /**
  * Cooldown countdown label (port of vanilla `updateCountdowns`):
- * `cooldown m:ss` while future, `ready` once the cooldown has passed,
- * `null` when the bucket is not cooling (no countdown rendered).
+ * `cooldown {ceil(seconds)}s` while future, `ready` once the cooldown
+ * has passed, `null` when the bucket is not cooling (no countdown
+ * rendered).
  */
 function cooldownLabel(pool: PoolCard, nowMs: number): string | null {
   if (pool.state !== '60s-COOLDOWN' || !pool.cooldownUntil) return null;
@@ -60,10 +61,7 @@ function cooldownLabel(pool: PoolCard, nowMs: number): string | null {
   if (!Number.isFinite(until)) return null;
   const left = until - nowMs;
   if (left <= 0) return 'ready';
-  const totalSeconds = Math.ceil(left / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `cooldown ${minutes}:${String(seconds).padStart(2, '0')}`;
+  return `cooldown ${Math.ceil(left / 1000)}s`;
 }
 
 function PoolBucketCard({ pool, nowMs }: { pool: PoolCard; nowMs: number }) {
