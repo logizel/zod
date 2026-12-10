@@ -4,6 +4,8 @@
 // poll `ZodApi.boards(params)` every 30s, channel-board tabs persisted in
 // `localStorage`, server-side filters, stat strip, and the tombstone-only
 // cold-ledger drawer from the `Cold ledger` button on tombstone rows.
+// The status filter is a Beautiful UI filter-pill radiogroup driving the
+// same server `status` param the old native select fed.
 // Rows are never clickable (no details drawer). Errors are rethrown after
 // recording them so `usePolling` reports failure to the live pill; a failed
 // refresh with data already loaded keeps the last snapshot and the toolbar
@@ -29,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { FilterPills } from '@/components/beautiful-ui/filter-pills';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,7 +88,7 @@ const TAB_DEFS = [
 const TAB_KEYS = new Set(TAB_DEFS.map((def) => def.tab));
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
+  { value: '', label: 'All' },
   { value: 'candidate', label: 'candidate' },
   { value: 'audited', label: 'audited' },
   { value: 'routed', label: 'routed' },
@@ -503,10 +506,15 @@ export function BoardsPage() {
     };
   }
 
-  function handleImmediateFilter(key: 'from' | 'to' | 'channel' | 'status') {
+  function handleImmediateFilter(key: 'from' | 'to' | 'channel') {
     return (changeEvent: ChangeEvent<HTMLInputElement | HTMLSelectElement>): void => {
       refreshImmediately({ ...filtersRef.current, [key]: changeEvent.target.value });
     };
+  }
+
+  // Same setter the status select used: an immediate (non-debounced) refresh.
+  function handleStatusChange(value: string): void {
+    refreshImmediately({ ...filtersRef.current, status: value });
   }
 
   function handleClear(): void {
@@ -629,6 +637,15 @@ export function BoardsPage() {
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex w-full flex-col gap-1.5">
+          <span className={FIELD_LABEL_CLASS}>Status</span>
+          <FilterPills
+            label="Status"
+            options={STATUS_OPTIONS}
+            value={filters.status ?? ''}
+            onChange={handleStatusChange}
+          />
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex w-[190px] flex-col gap-1.5">
             <label htmlFor="f-from" className={FIELD_LABEL_CLASS}>
@@ -666,23 +683,6 @@ export function BoardsPage() {
               {channelOptions.map((channel) => (
                 <option key={channel} value={channel}>
                   {channel}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex w-40 flex-col gap-1.5">
-            <label htmlFor="f-status" className={FIELD_LABEL_CLASS}>
-              Status
-            </label>
-            <NativeSelect
-              id="f-status"
-              className="w-full"
-              value={filters.status ?? ''}
-              onChange={handleImmediateFilter('status')}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
                 </option>
               ))}
             </NativeSelect>

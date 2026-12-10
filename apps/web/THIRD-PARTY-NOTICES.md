@@ -32,6 +32,10 @@ Ported files:
   horizontal `FlowchartStrip` node chain on a dotted canvas
   (upstream dragging, selection, condition dropdowns, and measured
   bezier connectors dropped; nodes render statically)
+- `src/components/beautiful-ui/filter-pills.tsx` — `FilterPills` chip
+  radiogroup adapted from upstream `FilterTable` filter chips
+  (upstream status dots and count badges dropped; options carry
+  only value + label)
 
 MIT License
 
