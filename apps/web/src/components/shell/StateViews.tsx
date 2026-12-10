@@ -1,14 +1,15 @@
-import { AlertTriangle, Inbox, Loader2, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Inbox, type LucideIcon } from 'lucide-react';
+
+import { LoadingState as BeautifulLoadingState } from '@/components/beautiful-ui/loading-state';
 
 const PANEL_CLASS =
   'flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-4 py-8 text-center';
 
-/** Port of `shell.js` `loadingState` (spinner + label) on the neutral panel. */
+/** Port of `shell.js` `loadingState` on the neutral panel; the spinner is now the Beautiful UI pixel loader. */
 export function LoadingState({ label }: { label?: string }) {
   return (
     <div role="status" className={PANEL_CLASS}>
-      <Loader2 size={20} aria-hidden="true" className="animate-spin text-muted-foreground" />
-      <span className="text-sm text-muted-foreground">{label ?? 'Loading…'}</span>
+      <BeautifulLoadingState label={label ?? 'Loading…'} />
     </div>
   );
 }

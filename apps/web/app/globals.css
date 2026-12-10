@@ -133,3 +133,34 @@
     background: transparent;
   }
 }
+
+/* Beautiful UI (MIT) — adapted */
+@keyframes pixel-on {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  18%,
+  42% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes shimmer-text {
+  0% {
+    background-position: 150%;
+  }
+  to {
+    background-position: -50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bui-pixel-cell,
+  .bui-shimmer-text {
+    animation: none !important;
+  }
+}
