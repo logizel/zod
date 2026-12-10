@@ -19,6 +19,15 @@ Ported files:
   carousel (the upstream chart library replaced by internal sparkbars)
 - `src/components/beautiful-ui/task-rows.tsx` — expandable `TaskRows`
   (upstream demo sequence animation dropped; statuses render statically)
+- `src/components/beautiful-ui/thinking.tsx` — expandable-step
+  `ThinkingState` (upstream self-playing demo sequence and variants
+  dropped; steps render statically with expandable bodies)
+- `src/components/beautiful-ui/tool-chips.tsx` — `ToolChips` summary
+  chip cluster (upstream demo sequence, expandable rows, and portal
+  diff preview dropped)
+- `src/components/beautiful-ui/code-block.tsx` — line-numbered
+  `CodeBlock` listing (upstream Diff view, header/copy, and syntax
+  highlighting dropped; lines render as plain text)
 
 MIT License
 

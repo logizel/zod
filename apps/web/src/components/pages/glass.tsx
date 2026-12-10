@@ -2,7 +2,7 @@
 
 // Machine Glass page (`/glass`) — React port of
 // `apps/web/public/glass.html`: the agent reel plus the cursor-paginated
-// machine-event feed with a trace waterfall drawer. Glass is manual (no
+// machine-event feed with a trace drawer. Glass is manual (no
 // `usePolling` interval): loads run on mount / filter change / Refresh /
 // Load older / resume, report success/failure through the live-status
 // context, and pause state is mirrored into it via `setPaused`.
@@ -29,13 +29,15 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { CodeBlock } from '@/components/beautiful-ui/code-block';
+import { ThinkingState } from '@/components/beautiful-ui/thinking';
+import { ToolChips } from '@/components/beautiful-ui/tool-chips';
 import { EventRow } from '@/components/shell/EventRow';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shell/StateViews';
 import { ZodApi, type EventsParams } from '@/lib/api';
-import { fmtDateTime, fmtDuration, fmtTime, pillClass, statusLabel } from '@/lib/format';
+import { fmtDateTime, fmtDuration, pillClass, statusLabel } from '@/lib/format';
 import { mergeEvents } from '@/lib/glass-merge';
 import { useLiveStatus } from '@/lib/polling';
-import { cn } from '@/lib/utils';
 import type { MachineEventDto } from '@/handlers/machine';
 
 type GlassFilters = {
@@ -116,15 +118,6 @@ function Panel({
   );
 }
 
-// Vanilla waterfall hex palette replaced with token classes: error rose,
-// cooldown amber, else sky/violet neutral split by `event_type`.
-function barColorClass(event: MachineEventDto): string {
-  if (event.status === 'error') return 'bg-rose-400';
-  if (event.status === 'cooldown') return 'bg-amber-400';
-  const type = (event.event_type || '').toLowerCase();
-  return type === 'llm' || type === 'orchestrator' ? 'bg-violet-400' : 'bg-sky-400';
-}
-
 function DrawerStat({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-lg bg-muted px-2.5 py-2.5">
@@ -136,8 +129,15 @@ function DrawerStat({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** Port of vanilla `renderTrace`: stats + per-event waterfall bars. */
-function TraceWaterfall({
+/**
+ * Trace body: the stats header (calls / wall time / errors, as before)
+ * plus one `ThinkingState` step per event (ascending). Step label is
+ * `tool || event_type`; meta is the duration (`fmtDuration` or
+ * `instant`) plus the status pill; the expanded body is a `CodeBlock`
+ * of [`provider · model`, `step`, detail/output/input summary, `url`]
+ * lines filtered to non-empty.
+ */
+function TraceThinking({
   rowsInput,
   fallback,
 }: {
@@ -163,7 +163,30 @@ function TraceWaterfall({
   const end = Math.max(...ends, start + 1);
   const span = Math.max(end - start, 1);
   const errors = sorted.filter((event) => event.status === 'error').length;
-  const totalDuration = sorted.reduce((sum, event) => sum + (Number(event.duration_ms) || 0), 0);
+
+  const steps = sorted.map((event, index) => {
+    const hasDuration = event.duration_ms !== null && event.duration_ms !== undefined;
+    const detail = event.detail || event.output_summary || event.input_summary || '';
+    const model = [event.provider, event.model].filter(Boolean).join(' · ');
+    const lines = [model, event.step, detail, event.url].filter((line) =>
+      Boolean(line && line.trim()),
+    );
+    return {
+      key: event.id || String(index),
+      label: event.tool || event.event_type,
+      meta: (
+        <>
+          <span className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
+            {hasDuration ? fmtDuration(event.duration_ms) : 'instant'}
+          </span>
+          <Badge status={pillClass(event.status)} className="px-1.5 py-0 text-[9px]">
+            {statusLabel(event.status)}
+          </Badge>
+        </>
+      ),
+      body: lines.length ? <CodeBlock lines={lines} /> : undefined,
+    };
+  });
 
   return (
     <div>
@@ -172,71 +195,7 @@ function TraceWaterfall({
         <DrawerStat value={fmtDuration(span)} label="wall time" />
         <DrawerStat value={String(errors)} label="errors" />
       </div>
-      <div className="flex flex-col gap-2.5">
-        {sorted.map((event, index) => {
-          const created = Date.parse(event.created);
-          const left = Number.isFinite(created) ? ((created - start) / span) * 100 : 0;
-          const clampedLeft = Math.min(left, 99);
-          const hasDuration = event.duration_ms !== null && event.duration_ms !== undefined;
-          const width = hasDuration ? Math.max((Number(event.duration_ms) / span) * 100, 1.5) : 0;
-          const detail = event.detail || event.output_summary || event.input_summary || '';
-          const model = [event.provider, event.model].filter(Boolean).join(' · ');
-          return (
-            <div key={event.id || index} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2.5">
-              <div className="pt-0.5 font-mono text-[9px] text-muted-foreground tabular-nums">
-                {fmtTime(event.created)}
-              </div>
-              <div className="min-w-0">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-[11px] font-semibold text-foreground">
-                    {event.tool || event.event_type}
-                  </span>
-                  <span className="shrink-0 font-mono text-[9px] text-muted-foreground tabular-nums">
-                    {hasDuration ? fmtDuration(event.duration_ms) : 'instant'}
-                  </span>
-                </div>
-                <div className="relative h-[17px] overflow-hidden rounded bg-muted">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'absolute top-[3px] bottom-[3px] min-w-1 opacity-90',
-                      width ? 'rounded' : 'rounded-full',
-                      barColorClass(event),
-                    )}
-                    style={{
-                      left: `${clampedLeft.toFixed(2)}%`,
-                      width: width
-                        ? `${Math.min(width, Math.max(0, 100 - clampedLeft)).toFixed(2)}%`
-                        : '5px',
-                    }}
-                  />
-                </div>
-                <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[9px] text-muted-foreground">
-                  <Badge status={pillClass(event.status)} className="px-1.5 py-0 text-[9px]">
-                    {statusLabel(event.status)}
-                  </Badge>
-                  {model ? <span className="truncate font-mono">{model}</span> : null}
-                  {event.step ? (
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                      {event.step}
-                    </span>
-                  ) : null}
-                  {detail ? (
-                    <span title={detail} className="min-w-0 flex-1 truncate">
-                      {detail}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {totalDuration ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          Sum of reported call durations: {fmtDuration(totalDuration)}
-        </p>
-      ) : null}
+      <ThinkingState steps={steps} />
     </div>
   );
 }
@@ -409,6 +368,18 @@ export function GlassPage() {
   const summaryText =
     !loadedOnce && loading ? 'Loading the machine event ring…' : summaryBits.join(' — ');
 
+  // Effective trace rows once ready (mirrors `TraceThinking`'s fallback
+  // rule) — drives the sheet sub-header `ToolChips` summary.
+  const readyTraceRows =
+    traceBody.kind === 'ready'
+      ? traceBody.rows.length
+        ? traceBody.rows
+        : traceBody.fallback
+          ? [traceBody.fallback]
+          : []
+      : [];
+  const readyTraceId = readyTraceRows[0]?.trace_id || '';
+
   return (
     <div className="space-y-4 p-4 sm:p-5">
       <Panel
@@ -568,7 +539,7 @@ export function GlassPage() {
         )}
         <div className="flex items-center justify-between gap-3 pt-3.5">
           <span className="text-xs text-muted-foreground">
-            Click a row to open its trace waterfall.
+            Click a row to open its trace.
           </span>
           <Button
             type="button"
@@ -585,7 +556,7 @@ export function GlassPage() {
       <Sheet open={traceOpen} onOpenChange={handleTraceOpenChange}>
         <SheetContent
           side="right"
-          aria-label="Trace waterfall"
+          aria-label="Machine trace"
           className="flex w-[min(540px,94vw)] flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
           onCloseAutoFocus={(focusEvent) => {
             focusEvent.preventDefault();
@@ -599,6 +570,24 @@ export function GlassPage() {
             </div>
             <SheetTitle className="mt-1 text-base font-semibold break-all">{traceTitle}</SheetTitle>
             <SheetDescription className="mt-1 text-[11px]">{traceSub}</SheetDescription>
+            {readyTraceRows.length ? (
+              <ToolChips
+                className="mt-2"
+                label={`${readyTraceRows.length} tool calls`}
+                chips={
+                  readyTraceId
+                    ? [
+                        {
+                          key: 'trace',
+                          text: readyTraceId.length > 8 ? readyTraceId.slice(0, 8) : readyTraceId,
+                          title: readyTraceId,
+                          mono: true,
+                        },
+                      ]
+                    : []
+                }
+              />
+            ) : null}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
             {traceBody.kind === 'loading' ? (
@@ -606,7 +595,7 @@ export function GlassPage() {
             ) : traceBody.kind === 'error' ? (
               <ErrorState title="Trace unavailable" detail={traceBody.message} />
             ) : (
-              <TraceWaterfall rowsInput={traceBody.rows} fallback={traceBody.fallback} />
+              <TraceThinking rowsInput={traceBody.rows} fallback={traceBody.fallback} />
             )}
           </div>
         </SheetContent>
