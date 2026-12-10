@@ -17,6 +17,8 @@ Ported files:
   adapted from upstream `SearchList` (grouped rows, empty state)
 - `src/components/beautiful-ui/insight-cards.tsx` — paged `InsightCards`
   carousel (the upstream chart library replaced by internal sparkbars)
+- `src/components/beautiful-ui/task-rows.tsx` — expandable `TaskRows`
+  (upstream demo sequence animation dropped; statuses render statically)
 
 MIT License
 

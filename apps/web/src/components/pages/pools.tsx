@@ -2,26 +2,29 @@
 
 // Pool Health page (`/pools`) — React port of `apps/web/public/pools.html`:
 // poll `ZodApi.pools()` every 10s, stat strip from vanilla `renderStats`,
-// and a grid of provider × model bucket cards from `renderPools`. A 1s
-// local tick (`now`) drives the cooldown countdown (`cooldown {ceil}s`,
-// `ready` once it passes) — parity with vanilla `updateCountdowns`, which
-// only rewrote the cooldown label text. Errors are rethrown after
-// recording them so `usePolling` reports failure to the live pill; the
-// error state replaces only the stats area while no data has loaded yet
-// (vanilla leaves the grid empty in that case). Pastel provider tints are
-// dropped: the avatar is a neutral bordered square with the provider
-// initial.
+// and one Beautiful UI task row per provider × model bucket (state pill,
+// expandable metrics). A 1s local tick (`now`) drives the cooldown
+// countdown (`cooldown {ceil}s`, `ready` once it passes) — parity with
+// vanilla `updateCountdowns`, which only rewrote the cooldown label
+// text; the label survives verbatim as a detail row. Errors are
+// rethrown after recording them so `usePolling` reports failure to the
+// live pill; the error state replaces only the stats area while no data
+// has loaded yet (vanilla leaves the list empty in that case).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Activity, AlertTriangle, Clock, Layers, Zap } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import {
+  TaskRows,
+  type TaskDetail,
+  type TaskRow,
+} from '@/components/beautiful-ui/task-rows';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shell/StateViews';
 import { StatStrip } from '@/components/shell/StatStrip';
 import { ZodApi } from '@/lib/api';
-import { fmtDuration, fmtNumber, pillClass, statusLabel, timeAgo } from '@/lib/format';
+import { fmtDuration, fmtNumber, statusLabel, timeAgo } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
-import { cn } from '@/lib/utils';
 import type { PoolCard, PoolsResponse } from '@/handlers/pools';
 
 function Panel({
@@ -64,80 +67,58 @@ function cooldownLabel(pool: PoolCard, nowMs: number): string | null {
   return `cooldown ${Math.ceil(left / 1000)}s`;
 }
 
-function PoolBucketCard({ pool, nowMs }: { pool: PoolCard; nowMs: number }) {
+/**
+ * `PoolCard → TaskRow` adapter for the task-rows list: label is
+ * `provider · model`, amount is today's calls, status maps
+ * READY→completed / ACTIVE→running / 60s-COOLDOWN→sequence /
+ * DAILY-CAP→failed (visual only — the pill text stays the handler
+ * state label via `labels` in `PoolsPage`), and the expandable
+ * details carry errors/cooldowns today, the last tool + duration,
+ * last call, daily-cap remaining, and the `cooldownLabel` text
+ * verbatim as its own detail row.
+ */
+function poolToTaskRow(pool: PoolCard, nowMs: number): TaskRow {
   const cooldown = cooldownLabel(pool, nowMs);
-  const metrics: Array<{ value: number; label: string }> = [
-    { value: pool.callsToday, label: 'calls' },
-    { value: pool.errorsToday, label: 'errors' },
-    { value: pool.cooldownsToday, label: 'cooldowns' },
+  const details: TaskDetail[] = [
+    { label: 'Errors today', meta: fmtNumber(pool.errorsToday) },
+    { label: 'Cooldowns today', meta: fmtNumber(pool.cooldownsToday) },
+    {
+      label: 'Last tool',
+      meta: `${pool.lastTool || 'idle'}${
+        pool.lastDurationMs !== null && pool.lastDurationMs !== undefined
+          ? ` · ${fmtDuration(pool.lastDurationMs)}`
+          : ''
+      }`,
+    },
+    ...(cooldown ? [{ label: cooldown }] : []),
+    {
+      label: 'Last call',
+      meta: pool.lastCallAt ? timeAgo(pool.lastCallAt) : 'no calls yet',
+    },
+    ...(pool.dailyCapRemaining !== null && pool.dailyCapRemaining !== undefined
+      ? [
+          {
+            label: 'Daily cap left',
+            meta: fmtNumber(pool.dailyCapRemaining),
+          } satisfies TaskDetail,
+        ]
+      : []),
   ];
 
-  return (
-    <article className="rounded-lg border border-border bg-card p-[15px]">
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-[12px] border border-border bg-muted text-xs font-extrabold text-foreground uppercase"
-        >
-          {(pool.provider || '?').slice(0, 1)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div title={pool.model} className="truncate text-xs font-semibold text-foreground">
-            {pool.model}
-          </div>
-          <div className="mt-px truncate text-[11px] text-muted-foreground capitalize">
-            {pool.provider}
-          </div>
-        </div>
-        <Badge status={pillClass(pool.state)} className="shrink-0 rounded-full">
-          {statusLabel(pool.state)}
-        </Badge>
-      </div>
-
-      <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-border pt-3">
-        {metrics.map((metric) => (
-          <div key={metric.label} className="min-w-0">
-            <strong className="block text-base font-semibold tracking-tight text-foreground tabular-nums">
-              {fmtNumber(metric.value)}
-            </strong>
-            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-              {metric.label}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          {pool.lastCallAt ? `last call ${timeAgo(pool.lastCallAt)}` : 'no calls yet'}
-        </span>
-        <span className="flex flex-wrap items-center gap-2">
-          {pool.dailyCapRemaining !== null && pool.dailyCapRemaining !== undefined ? (
-            <span className="tabular-nums">
-              {fmtNumber(pool.dailyCapRemaining)} daily-cap left
-            </span>
-          ) : null}
-          {cooldown ? (
-            <span
-              className={cn(
-                'font-mono text-xs font-semibold tabular-nums',
-                cooldown === 'ready' ? 'text-emerald-400' : 'text-amber-400',
-              )}
-            >
-              {cooldown}
-            </span>
-          ) : (
-            <span className="font-mono">
-              {pool.lastTool || 'idle'}
-              {pool.lastDurationMs !== null && pool.lastDurationMs !== undefined
-                ? ` · ${fmtDuration(pool.lastDurationMs)}`
-                : ''}
-            </span>
-          )}
-        </span>
-      </div>
-    </article>
-  );
+  return {
+    key: `${pool.provider}:${pool.model}`,
+    label: `${pool.provider} · ${pool.model}`,
+    amount: `${fmtNumber(pool.callsToday)} calls`,
+    status:
+      pool.state === 'READY'
+        ? 'completed'
+        : pool.state === 'ACTIVE'
+          ? 'running'
+          : pool.state === '60s-COOLDOWN'
+            ? 'sequence'
+            : 'failed',
+    details,
+  };
 }
 
 export function PoolsPage() {
@@ -242,15 +223,16 @@ export function PoolsPage() {
             <LoadingState label="Reading bucket state…" />
           )
         ) : pools.length ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
-            {pools.map((pool) => (
-              <PoolBucketCard
-                key={`${pool.provider}:${pool.model}`}
-                pool={pool}
-                nowMs={nowMs}
-              />
-            ))}
-          </div>
+          <TaskRows
+            variant="List"
+            rows={pools.map((pool) => poolToTaskRow(pool, nowMs))}
+            labels={{
+              completed: statusLabel('READY'),
+              running: statusLabel('ACTIVE'),
+              paused: statusLabel('60s-COOLDOWN'),
+              failed: statusLabel('DAILY-CAP'),
+            }}
+          />
         ) : (
           <EmptyState
             title="No model buckets yet"
