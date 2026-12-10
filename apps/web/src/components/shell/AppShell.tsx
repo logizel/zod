@@ -1,10 +1,15 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 
+import {
+  KbdHint,
+  SEARCH_PALETTE_TRIGGER_ID,
+  SearchPalette,
+} from '@/components/beautiful-ui/search-palette';
 import { LiveStatusProvider, useLiveStatus } from '@/lib/polling';
 import { useDerivedLiveState } from './LivePill';
 import { PageHeader } from './PageHeader';
@@ -23,10 +28,46 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { reset } = useLiveStatus();
   const liveState = useDerivedLiveState();
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
+  // Route changes reset the live-status snapshot and close the palette.
   useEffect(() => {
     reset();
+    setPaletteOpen(false);
   }, [pathname, reset]);
+
+  // ⌘K / Ctrl+K toggles the search palette. Ignored while typing in a form
+  // field (so e.g. the Boards search input keeps its shortcut semantics) —
+  // except to close the palette itself while it is open.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || event.repeat) return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      if (paletteOpen) {
+        event.preventDefault();
+        setPaletteOpen(false);
+        return;
+      }
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest('[contenteditable="true"]')
+        ) {
+          return;
+        }
+      }
+      event.preventDefault();
+      setPaletteOpen(true);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paletteOpen]);
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -45,7 +86,20 @@ function ShellFrame({ children }: { children: ReactNode }) {
           <span className="text-sm font-semibold text-foreground">Zod</span>
         </Link>
         <PillTabs />
+        <button
+          id={SEARCH_PALETTE_TRIGGER_ID}
+          type="button"
+          aria-label="Search pages"
+          onClick={() => setPaletteOpen(true)}
+          className="inline-flex h-[var(--pill-tab-height)] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Search size={14} aria-hidden="true" className="shrink-0" />
+          <span className="hidden sm:inline">Search</span>
+          <KbdHint>⌘K</KbdHint>
+        </button>
       </header>
+
+      <SearchPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
       <div className="flex min-h-0 flex-1">
         <SidebarNav />
